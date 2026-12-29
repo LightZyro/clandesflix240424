@@ -45,7 +45,7 @@
     }
 
     html, body {
-      overscroll-behavior-y: none;
+      overscroll-behavior: none;
     }
 
     .no-scrollbar::-webkit-scrollbar {
@@ -141,17 +141,41 @@
         border-radius: 0;
         border: 0;
       }
+
+      #mobile-player-actions {
+        display: none !important;
+      }
     }
 
     /* Tela cheia no PC/WebView: remove limites de largura e bordas */
     #player-modal:fullscreen #player-container,
-    #player-modal:-webkit-full-screen #player-container {
+    #player-modal:-webkit-full-screen #player-container,
+    #player-container.player-pseudo-fs {
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       max-width: none;
+      max-height: none;
       aspect-ratio: auto;
       border-radius: 0;
       border: 0;
+      z-index: 40;
+    }
+
+    /* Tela cheia horizontal forçada (90°) para celulares/APKs sem fullscreen nativo ou sem girar fisicamente */
+    #player-container.player-rotated-fs {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: 0;
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center center;
+      z-index: 40;
     }
 
     /* Ancoragem segura do player do Drive (evita deslocamento da barra em WebViews) */
@@ -822,8 +846,8 @@
         <button
           id="btn-fullscreen"
           type="button"
-          title="Tela cheia e girar tela"
-          class="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-white transition-colors"
+          title="Tela cheia"
+          class="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-white transition-colors active:scale-95"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
@@ -862,9 +886,38 @@
     </div>
 
     <!-- Área do Vídeo -->
-    <div id="player-stage" class="flex-1 min-h-0 flex items-center justify-center p-2 sm:p-6 relative">
+    <div id="player-stage" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 p-2 sm:p-6 relative">
       <div id="player-container" class="w-full max-w-6xl max-h-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 relative">
-        <!-- Vídeo / Iframe injetado via JS -->
+        <div id="player-media-slot" class="w-full h-full relative bg-black">
+          <!-- Vídeo / Iframe injetado via JS -->
+        </div>
+
+        <!-- Botão flutuante para sair da tela cheia (sempre acessível, inclusive na tela cheia horizontal) -->
+        <button
+          id="btn-exit-fs-float"
+          type="button"
+          title="Sair da tela cheia"
+          class="hidden absolute top-3 left-3 z-30 items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/90 border border-white/20 text-white text-xs font-semibold backdrop-blur-md shadow-lg opacity-55 hover:opacity-100 active:opacity-100 transition-opacity"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+          </svg>
+          <span>Sair da tela cheia</span>
+        </button>
+      </div>
+
+      <!-- Ação rápida de Tela Cheia Horizontal no celular em pé (dispensa girar o celular no APK) -->
+      <div id="mobile-player-actions" class="sm:hidden flex items-center justify-center gap-2.5 w-full max-w-md pt-1">
+        <button
+          id="btn-mobile-fullscreen"
+          type="button"
+          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cinema-accent hover:opacity-90 text-white text-xs font-semibold shadow-lg shadow-cinema-accent/20 active:scale-95 transition-all"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+          <span>Tela cheia horizontal</span>
+        </button>
       </div>
     </div>
   </div>
@@ -881,6 +934,7 @@
     const FAVORITES_STORAGE_KEY = 'clandesflix_favorites_v1';
     const PLAYBACK_STORAGE_KEY = 'clandesflix_playback_v1';
     const THEME_STORAGE_KEY = 'clandesflix_theme_v1';
+    const ACTIVE_SESSION_KEY = 'clandesflix_active_session_v1';
 
     const state = {
       config: {
@@ -919,7 +973,10 @@
       detailsTarget: null,
       posterPickerTarget: null,
       activeSubtitleBlobUrl: null,
-      playerMode: 'iframe'
+      playerMode: 'iframe',
+      isPseudoFs: false,
+      isRotatedFs: false,
+      enteredNativeFs: false
     };
 
     const DEMO_MOVIES = [
@@ -1134,12 +1191,17 @@
       btnModeDirect: document.getElementById('btn-mode-direct'),
       btnModeIframe: document.getElementById('btn-mode-iframe'),
       btnFullscreen: document.getElementById('btn-fullscreen'),
+      btnMobileFullscreen: document.getElementById('btn-mobile-fullscreen'),
+      btnExitFsFloat: document.getElementById('btn-exit-fs-float'),
+      mobilePlayerActions: document.getElementById('mobile-player-actions'),
       playerExternalLink: document.getElementById('player-external-link'),
       btnClosePlayer: document.getElementById('btn-close-player'),
-      playerContainer: document.getElementById('player-container')
+      playerContainer: document.getElementById('player-container'),
+      playerMediaSlot: document.getElementById('player-media-slot')
     };
 
     let playerUiHideTimer = null;
+    let sessionHeartbeatTimer = null;
 
     // =========================================================================
     // UTILITÁRIOS
@@ -1336,15 +1398,6 @@
       return map;
     }
 
-    function srtToVtt(srtText) {
-      const clean = String(srtText || '').replace(/\r+/g, '').trim();
-      if (/^WEBVTT/i.test(clean)) return clean;
-      const converted = clean
-        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
-        .replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-      return `WEBVTT\n\n${converted}`;
-    }
-
     function formatTime(sec) {
       const total = Math.max(0, Math.floor(sec || 0));
       const h = Math.floor(total / 3600);
@@ -1400,8 +1453,79 @@
     }
 
     // =========================================================================
-    // PERSISTÊNCIA LOCAL
+    // PERSISTÊNCIA LOCAL E RECUPERAÇÃO DE SESSÃO (ROTAÇÃO EM APK)
     // =========================================================================
+
+    function saveActiveSession() {
+      if (!state.currentMovie) return;
+      try {
+        const payload = {
+          item: state.currentMovie,
+          show: state.currentShow || null,
+          episodes: state.currentShow ? (state.currentEpisodes || []) : [],
+          isLastSeason: state.isLastSeason,
+          playerMode: state.playerMode,
+          category: state.activeCategory,
+          timestamp: Date.now()
+        };
+        localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function clearActiveSession() {
+      clearInterval(sessionHeartbeatTimer);
+      sessionHeartbeatTimer = null;
+      try {
+        localStorage.removeItem(ACTIVE_SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function startSessionHeartbeat() {
+      clearInterval(sessionHeartbeatTimer);
+      saveActiveSession();
+      sessionHeartbeatTimer = setInterval(saveActiveSession, 2000);
+    }
+
+    function tryRestoreActivePlayerSession() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+        if (!raw) return false;
+        const session = JSON.parse(raw);
+        if (!session || !session.item || !session.item.id) return false;
+        // Só restaura se o recarregamento foi recente (até 30s — típico de rotação em APK)
+        if (Date.now() - (session.timestamp || 0) > 30000) {
+          localStorage.removeItem(ACTIVE_SESSION_KEY);
+          return false;
+        }
+
+        if (['filmes', 'doramas', 'series'].includes(session.category)) {
+          state.activeCategory = session.category;
+        }
+
+        if (session.item.isEpisode && session.show) {
+          state.currentShow = session.show;
+          state.currentEpisodes = Array.isArray(session.episodes) ? session.episodes : [];
+          state.isLastSeason = session.isLastSeason !== false;
+
+          el.appHeader.classList.add('hidden');
+          el.appMain.classList.add('hidden');
+          el.episodesModal.classList.remove('hidden');
+          el.episodesTitle.textContent = session.show.title || '';
+          el.episodesBadge.textContent = session.show.badge || (session.show.category === 'doramas' ? 'Dorama' : 'Série');
+          el.episodesMeta.textContent = `${state.currentEpisodes.length} episódios`;
+          el.episodesLoading.classList.add('hidden');
+          el.btnChangePoster.classList.toggle('hidden', state.isDemo || !state.config.tmdbKey);
+          updateEpisodesHeaderPoster(session.show);
+          updateShowWatchedButton();
+          renderEpisodesList(state.currentEpisodes);
+        }
+
+        openPlayer(session.item, { restoreMode: session.playerMode || 'iframe' });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
 
     function loadSavedConfig() {
       try {
@@ -1572,21 +1696,6 @@
       try {
         localStorage.setItem(PLAYBACK_STORAGE_KEY, JSON.stringify(state.playback));
       } catch (_) {}
-    }
-
-    function updatePlaybackPosition(id, currentTime, duration) {
-      if (!id || !duration || duration < 30) return;
-      const pct = currentTime / duration;
-      if (pct >= 0.94) {
-        delete state.playback[id];
-      } else if (currentTime >= 10) {
-        state.playback[id] = {
-          currentTime: Math.floor(currentTime),
-          duration: Math.floor(duration),
-          updatedAt: Date.now()
-        };
-      }
-      savePlayback();
     }
 
     function getPlaybackPercent(id) {
@@ -1995,7 +2104,7 @@
 
         updateCategoryCounts();
         setLoading(false);
-        applyFilterAndRender();
+        setActiveCategory(state.activeCategory);
 
         if (tmdbKey) {
           const toFetch = [
@@ -2778,7 +2887,7 @@
     }
 
     // =========================================================================
-    // PLAYER (DIRETO HTML5 COMO PRINCIPAL + DRIVE INTERNO COM ESCALA + EXTERNO)
+    // PLAYER (DRIVE COMO PADRÃO + TELA CHEIA HORIZONTAL NO CELULAR + DIRETO)
     // =========================================================================
 
     function getNextEpisodeForCurrent() {
@@ -2809,6 +2918,7 @@
         ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors'
         : 'px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors';
     }
+
     let driveResizeObserver = null;
 
     function disconnectDriveResizeObserver() {
@@ -2819,30 +2929,164 @@
     }
 
     function updateScaledDriveIframe() {
-      const scaler = el.playerContainer.querySelector('#drive-iframe-scaler');
+      const scaler = el.playerMediaSlot.querySelector('#drive-iframe-scaler');
       if (!scaler) return;
-      const rect = el.playerContainer.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const w = el.playerMediaSlot.clientWidth;
+      const h = el.playerMediaSlot.clientHeight;
+      if (!w || !h) return;
 
-      // Garante área lógica de desktop (>= 960x540) com scale <= 1 sempre:
-      // - No PC, evita ampliação dos botões (renderiza em 1:1 nativo)
-      // - No celular (em pé ou deitado), preenche 100% do container sem subir a barra
-      // - Mantém largura de desktop para o botão de Configurações/Qualidade (⚙️) ficar visível
-      const minLogicalW = 960;
-      const minLogicalH = 540;
-      const scale = Math.min(1, rect.width / minLogicalW, rect.height / minLogicalH);
+      // Área lógica de desktop (>= 800x450) com scale <= 1 sempre:
+      // - No PC, renderiza em 1:1 nativo (botões proporcionais)
+      // - No celular (em pé, deitado ou tela cheia girada), encaixa 100% sem cortar controles
+      // - Mantém a barra completa do Drive (incluindo o botão de Qualidade)
+      const minLogicalW = 800;
+      const minLogicalH = 450;
+      const scale = Math.min(1, w / minLogicalW, h / minLogicalH);
 
       if (scale >= 0.999) {
         scaler.style.width = '100%';
         scaler.style.height = '100%';
         scaler.style.transform = 'none';
       } else {
-        const logicalW = Math.round(rect.width / scale);
-        const logicalH = Math.round(rect.height / scale);
+        const logicalW = Math.floor(w / scale);
+        const logicalH = Math.floor(h / scale);
         scaler.style.width = `${logicalW}px`;
         scaler.style.height = `${logicalH}px`;
         scaler.style.transform = `scale(${scale})`;
       }
+    }
+
+    function applyPlayerFullscreenClasses() {
+      const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+      const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+
+      if (state.isRotatedFs && vw < vh) {
+        el.playerHeader.classList.add('hidden');
+        el.mobilePlayerActions.classList.add('hidden');
+        el.btnExitFsFloat.classList.remove('hidden');
+        el.btnExitFsFloat.classList.add('flex');
+        el.playerContainer.classList.remove('player-pseudo-fs');
+        el.playerContainer.classList.add('player-rotated-fs');
+        el.playerContainer.style.width = `${Math.floor(vh)}px`;
+        el.playerContainer.style.height = `${Math.floor(vw)}px`;
+      } else if (state.isPseudoFs || isNativeFs) {
+        state.isRotatedFs = false;
+        el.playerHeader.classList.add('hidden');
+        el.mobilePlayerActions.classList.add('hidden');
+        el.btnExitFsFloat.classList.remove('hidden');
+        el.btnExitFsFloat.classList.add('flex');
+        el.playerContainer.classList.remove('player-rotated-fs');
+        el.playerContainer.classList.add('player-pseudo-fs');
+        el.playerContainer.style.width = '';
+        el.playerContainer.style.height = '';
+      } else {
+        el.playerHeader.classList.remove('hidden');
+        el.mobilePlayerActions.classList.remove('hidden');
+        el.btnExitFsFloat.classList.add('hidden');
+        el.btnExitFsFloat.classList.remove('flex');
+        el.playerContainer.classList.remove('player-rotated-fs', 'player-pseudo-fs');
+        el.playerContainer.style.width = '';
+        el.playerContainer.style.height = '';
+      }
+    }
+
+    function syncFullscreenLayout() {
+      if (!state.currentMovie) return;
+      if (state.isRotatedFs && window.innerWidth > window.innerHeight) {
+        state.isRotatedFs = false;
+        state.isPseudoFs = true;
+      }
+      applyPlayerFullscreenClasses();
+      requestAnimationFrame(updateScaledDriveIframe);
+      setTimeout(updateScaledDriveIframe, 120);
+    }
+
+    async function exitAllFullscreen() {
+      state.isPseudoFs = false;
+      state.isRotatedFs = false;
+      state.enteredNativeFs = false;
+
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+
+      applyPlayerFullscreenClasses();
+      requestAnimationFrame(updateScaledDriveIframe);
+      setTimeout(updateScaledDriveIframe, 150);
+    }
+
+    async function toggleFullscreen(forceHorizontalOnPortrait = false) {
+      const isAnyFs = Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        state.isPseudoFs ||
+        state.isRotatedFs
+      );
+
+      if (isAnyFs) {
+        await exitAllFullscreen();
+        return;
+      }
+
+      const isPortraitMobile = window.innerWidth < window.innerHeight && window.innerWidth < 900;
+
+      // No celular em pé: tenta tela cheia nativa + trava paisagem;
+      // se o WebView/APK não girar fisicamente, gira via CSS (90°) sem recarregar a página!
+      if (isPortraitMobile || forceHorizontalOnPortrait) {
+        let nativeLockedLandscape = false;
+        try {
+          if (el.playerModal.requestFullscreen) {
+            await el.playerModal.requestFullscreen();
+            state.enteredNativeFs = true;
+          } else if (el.playerModal.webkitRequestFullscreen) {
+            el.playerModal.webkitRequestFullscreen();
+            state.enteredNativeFs = true;
+          }
+        } catch (_) {}
+
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape');
+            nativeLockedLandscape = true;
+          }
+        } catch (_) {}
+
+        if (nativeLockedLandscape && window.innerWidth > window.innerHeight) {
+          state.isPseudoFs = true;
+          state.isRotatedFs = false;
+        } else {
+          state.isRotatedFs = window.innerWidth < window.innerHeight;
+          state.isPseudoFs = !state.isRotatedFs;
+        }
+
+        syncFullscreenLayout();
+        // Reconfirma após 350ms caso a orientação nativa tenha girado com atraso
+        setTimeout(syncFullscreenLayout, 350);
+        return;
+      }
+
+      // No PC ou celular já deitado: entra em tela cheia normal + fallback CSS
+      state.isPseudoFs = true;
+      state.isRotatedFs = false;
+      try {
+        if (el.playerModal.requestFullscreen) {
+          await el.playerModal.requestFullscreen();
+          state.enteredNativeFs = true;
+        } else if (el.playerModal.webkitRequestFullscreen) {
+          el.playerModal.webkitRequestFullscreen();
+          state.enteredNativeFs = true;
+        }
+      } catch (_) {}
+
+      syncFullscreenLayout();
     }
 
     function schedulePlayerHeaderHide() {
@@ -2862,10 +3106,10 @@
       if (!item) return;
 
       disconnectDriveResizeObserver();
-      el.playerContainer.innerHTML = '';
+      el.playerMediaSlot.innerHTML = '';
 
       if (item.isDemo) {
-        el.playerContainer.innerHTML = `
+        el.playerMediaSlot.innerHTML = `
           <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br ${item.accent || 'from-indigo-950 via-cinema-bg to-black'}">
             <div class="w-16 h-16 rounded-2xl bg-cinema-accent/20 border border-cinema-accent/40 flex items-center justify-center text-cinema-accent mb-4">
               <svg class="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
@@ -2907,7 +3151,7 @@
 
         const showDirectError = () => {
           destroyActiveVideo();
-          el.playerContainer.innerHTML = `
+          el.playerMediaSlot.innerHTML = `
             <div class="w-full h-full flex flex-col items-center justify-center p-5 sm:p-6 text-center bg-cinema-bg/95 overflow-y-auto">
               <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-3 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2930,10 +3174,11 @@
               </div>
             </div>
           `;
-          const fallbackBtn = el.playerContainer.querySelector('#btn-fallback-iframe');
+          const fallbackBtn = el.playerMediaSlot.querySelector('#btn-fallback-iframe');
           if (fallbackBtn) {
             fallbackBtn.addEventListener('click', () => {
               state.playerMode = 'iframe';
+              saveActiveSession();
               updatePlayerModeButtons();
               renderPlayerContent();
             });
@@ -2966,14 +3211,14 @@
             }
           });
 
-          el.playerContainer.innerHTML = '';
-          el.playerContainer.appendChild(video);
+          el.playerMediaSlot.innerHTML = '';
+          el.playerMediaSlot.appendChild(video);
           video.src = attempts[attempt];
         };
 
         runAttempt();
       } else {
-        // Player Interno do Drive (padrão) com área lógica mínima de desktop (960x540)
+        // Player Interno do Drive (padrão) com área lógica mínima de desktop (800x450)
         const previewUrl = `https://drive.google.com/file/d/${item.id}/preview`;
         const wrapper = document.createElement('div');
         wrapper.className = 'w-full h-full relative overflow-hidden bg-black';
@@ -2982,12 +3227,14 @@
             <iframe
               src="${escapeHtml(previewUrl)}"
               class="w-full h-full border-0 bg-black block"
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-              allowfullscreen
+              allow="autoplay; fullscreen *; encrypted-media; picture-in-picture"
+              allowfullscreen="true"
+              webkitallowfullscreen="true"
+              mozallowfullscreen="true"
             ></iframe>
           </div>
         `;
-        el.playerContainer.appendChild(wrapper);
+        el.playerMediaSlot.appendChild(wrapper);
         updateScaledDriveIframe();
         requestAnimationFrame(updateScaledDriveIframe);
         setTimeout(updateScaledDriveIframe, 150);
@@ -2996,12 +3243,12 @@
           driveResizeObserver = new ResizeObserver(() => {
             updateScaledDriveIframe();
           });
-          driveResizeObserver.observe(el.playerContainer);
+          driveResizeObserver.observe(el.playerMediaSlot);
         }
       }
     }
 
-    function openPlayer(item) {
+    function openPlayer(item, options = {}) {
       if (!item) return;
 
       if (!item.isDemo && state.config.openExternal) {
@@ -3010,7 +3257,10 @@
       }
 
       state.currentMovie = item;
-      state.playerMode = 'iframe';
+      state.playerMode = options.restoreMode || 'iframe';
+      state.isPseudoFs = false;
+      state.isRotatedFs = false;
+      state.enteredNativeFs = false;
 
       el.playerTitle.textContent = item.isEpisode && item.showTitle
         ? `${item.showTitle} — ${item.title}`
@@ -3029,6 +3279,7 @@
       const canChangeMoviePoster = isReal && !item.isEpisode && !item.isShow && Boolean(state.config.tmdbKey);
       el.btnPlayerChangePoster.classList.toggle('hidden', !canChangeMoviePoster);
 
+      applyPlayerFullscreenClasses();
       updatePlayerModeButtons();
       updatePlayerWatchedButton();
       updateNextEpisodeButton();
@@ -3036,13 +3287,20 @@
       el.playerModal.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
 
+      startSessionHeartbeat();
       renderPlayerContent();
       schedulePlayerHeaderHide();
     }
 
     function closePlayer() {
+      clearActiveSession();
       disconnectDriveResizeObserver();
-      el.playerContainer.innerHTML = '';
+      state.isPseudoFs = false;
+      state.isRotatedFs = false;
+      state.enteredNativeFs = false;
+      applyPlayerFullscreenClasses();
+
+      el.playerMediaSlot.innerHTML = '';
       el.playerModal.classList.add('hidden');
       document.body.style.overflow = '';
       clearTimeout(playerUiHideTimer);
@@ -3050,6 +3308,8 @@
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
         }
         if (screen.orientation && screen.orientation.unlock) {
           screen.orientation.unlock();
@@ -3064,31 +3324,6 @@
       } else {
         applyFilterAndRender();
       }
-    }
-
-    async function toggleFullscreen() {
-      try {
-        if (!document.fullscreenElement) {
-          if (el.playerModal.requestFullscreen) {
-            await el.playerModal.requestFullscreen();
-          } else if (el.playerModal.webkitRequestFullscreen) {
-            el.playerModal.webkitRequestFullscreen();
-          }
-          if (screen.orientation && screen.orientation.lock) {
-            screen.orientation.lock('landscape').catch(() => {});
-          }
-        } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-          }
-          if (screen.orientation && screen.orientation.unlock) {
-            screen.orientation.unlock();
-          }
-        }
-      } catch (_) {}
-      setTimeout(updateScaledDriveIframe, 150);
     }
 
     // =========================================================================
@@ -3296,16 +3531,35 @@
       el.btnModeDirect.addEventListener('click', () => {
         if (state.playerMode === 'direct') return;
         state.playerMode = 'direct';
+        saveActiveSession();
         updatePlayerModeButtons();
         renderPlayerContent();
       });
       el.btnModeIframe.addEventListener('click', () => {
         if (state.playerMode === 'iframe') return;
         state.playerMode = 'iframe';
+        saveActiveSession();
         updatePlayerModeButtons();
         renderPlayerContent();
       });
-      el.btnFullscreen.addEventListener('click', toggleFullscreen);
+
+      el.btnFullscreen.addEventListener('click', () => toggleFullscreen(false));
+      el.btnMobileFullscreen.addEventListener('click', () => toggleFullscreen(true));
+      el.btnExitFsFloat.addEventListener('click', exitAllFullscreen);
+
+      const handleFullscreenChange = () => {
+        const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isNativeFs) {
+          state.enteredNativeFs = true;
+        } else if (state.enteredNativeFs) {
+          state.enteredNativeFs = false;
+          state.isPseudoFs = false;
+          state.isRotatedFs = false;
+        }
+        syncFullscreenLayout();
+      };
+      document.addEventListener('fullscreenchange', handleFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
       el.btnPlayerWatched.addEventListener('click', () => {
         const item = state.currentMovie;
@@ -3339,20 +3593,28 @@
       el.playerStage.addEventListener('pointerdown', schedulePlayerHeaderHide);
       el.playerHeader.addEventListener('pointerdown', schedulePlayerHeaderHide);
 
+      window.addEventListener('pagehide', saveActiveSession);
+      window.addEventListener('beforeunload', saveActiveSession);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveActiveSession();
+      });
+
       window.addEventListener('resize', () => {
-        updateScaledDriveIframe();
+        saveActiveSession();
+        syncFullscreenLayout();
         schedulePlayerHeaderHide();
       });
       window.addEventListener('orientationchange', () => {
+        saveActiveSession();
         setTimeout(() => {
-          updateScaledDriveIframe();
+          syncFullscreenLayout();
           schedulePlayerHeaderHide();
         }, 200);
       });
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
-          updateScaledDriveIframe();
+          syncFullscreenLayout();
           schedulePlayerHeaderHide();
         });
       }
@@ -3368,7 +3630,12 @@
       loadPlayback();
       bindEvents();
 
-      if (loadSavedConfig()) {
+      const hasConfig = loadSavedConfig();
+
+      // Se o APK recarregou a página ao girar a tela, reabre imediatamente o filme/episódio
+      tryRestoreActivePlayerSession();
+
+      if (hasConfig) {
         loadDriveCatalog();
       } else {
         loadDemoCatalog();
