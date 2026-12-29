@@ -1,0 +1,3381 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ClandesFlix — Meu Cinema</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cinema: {
+              bg: '#0b0b0f',
+              card: '#16161e',
+              border: '#242432',
+              accent: 'rgb(var(--cinema-accent-rgb) / <alpha-value>)',
+              indigo: '#6366f1'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --cinema-accent-rgb: 225 29 72; /* Rosa/Vermelho padrão */
+    }
+    :root[data-theme="purple"] {
+      --cinema-accent-rgb: 147 51 234; /* Roxo da logo */
+    }
+    :root[data-theme="blue"] {
+      --cinema-accent-rgb: 59 130 246; /* Azul */
+    }
+
+    html, body {
+      overscroll-behavior-y: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    body {
+      background-color: #0b0b0f;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, a, input, select {
+      touch-action: manipulation;
+    }
+
+    /* Áreas seguras para celulares com notch / barra de gestos */
+    .safe-header {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    .safe-main {
+      padding-top: calc(5.25rem + env(safe-area-inset-top, 0px));
+      padding-left: max(1rem, env(safe-area-inset-left, 0px));
+      padding-right: max(1rem, env(safe-area-inset-right, 0px));
+      padding-bottom: max(3rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0b0f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242432;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #36364a;
+    }
+
+    /* Animação suave de entrada dos cards */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+
+    /* Otimização automática do Player quando o celular está deitado (Modo Paisagem) */
+    @media (orientation: landscape) and (max-height: 560px) {
+      #player-header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+        border-bottom-color: transparent;
+        padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+        padding-left: max(1rem, env(safe-area-inset-left, 0px));
+        padding-right: max(1rem, env(safe-area-inset-right, 0px));
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+
+      #player-header.player-ui-hidden {
+        opacity: 0;
+        transform: translateY(-100%);
+        pointer-events: none;
+      }
+
+      #player-stage {
+        padding: 0;
+      }
+
+      #player-container {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+        border: 0;
+      }
+    }
+
+    /* Tela cheia no PC/WebView: remove limites de largura e bordas */
+    #player-modal:fullscreen #player-container,
+    #player-modal:-webkit-full-screen #player-container {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: 0;
+    }
+
+    /* Ancoragem segura do player do Drive (evita deslocamento da barra em WebViews) */
+    #drive-iframe-scaler {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col selection:bg-cinema-accent/30 selection:text-white overflow-x-hidden">
+
+  <!-- Barra Superior Fixa -->
+  <header id="app-header" class="fixed top-0 inset-x-0 z-40 bg-cinema-bg/85 backdrop-blur-md border-b border-cinema-border/70 safe-header">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-6">
+
+      <!-- Logo -->
+      <button id="btn-home" class="flex items-center gap-2 sm:gap-2.5 shrink-0 group focus:outline-none active:scale-95 transition-transform">
+        <div class="w-9 h-9 flex items-center justify-center group-hover:scale-105 transition-transform">
+          <svg class="w-9 h-9 drop-shadow-[0_2px_10px_rgba(225,29,72,0.35)]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="cf-c-base" x1="8" y1="12" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6d28d9"/>
+                <stop offset="50%" stop-color="#9333ea"/>
+                <stop offset="100%" stop-color="#c026d3"/>
+              </linearGradient>
+              <linearGradient id="cf-c-top" x1="6" y1="28" x2="54" y2="16" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff4d6d"/>
+                <stop offset="48%" stop-color="#f43f5e"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+              <linearGradient id="cf-c-bottom" x1="6" y1="36" x2="54" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="45%" stop-color="#e11d48"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+            </defs>
+            <path d="M54 18.2A26 26 0 1 0 54 45.8L43.9 39.4A14 14 0 1 1 43.9 24.6Z" fill="url(#cf-c-base)"/>
+            <path d="M6 32A26 26 0 0 1 54 18.2L43.9 24.6C37 14.5 16 14 6 32Z" fill="url(#cf-c-top)"/>
+            <path d="M6 32A26 26 0 0 0 54 45.8L43.9 39.4C37 49.5 16 50 6 32Z" fill="url(#cf-c-bottom)"/>
+            <path d="M11 16.5A26 26 0 0 1 39 7" stroke="white" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="text-base sm:text-xl font-extrabold tracking-tight text-white">
+          Clandes<span class="text-cinema-accent">Flix</span>
+        </span>
+      </button>
+
+      <!-- Barra de Busca Central -->
+      <div class="flex-1 min-w-0 max-w-md relative">
+        <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Buscar filme..."
+          autocomplete="off"
+          class="w-full bg-cinema-card/90 border border-cinema-border rounded-xl pl-10 pr-9 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo transition-colors"
+        />
+        <button
+          id="btn-clear-search"
+          type="button"
+          title="Limpar busca"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Ações à Direita -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          id="btn-refresh"
+          type="button"
+          title="Atualizar catálogo"
+          class="p-2.5 rounded-xl bg-cinema-card border border-cinema-border text-gray-300 hover:text-white hover:border-gray-600 transition-colors active:scale-95"
+        >
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+
+        <button
+          id="btn-open-config"
+          type="button"
+          title="Conectar Google Drive"
+          class="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-cinema-card border border-cinema-border hover:border-cinema-accent/70 text-sm font-medium text-white transition-colors active:scale-95"
+        >
+          <svg class="w-4 h-4 text-cinema-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="hidden sm:inline">Conectar Drive</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main id="app-main" class="flex-1 pb-12 px-4 sm:px-6 max-w-7xl w-full mx-auto safe-main">
+
+    <!-- Abas de Categorias (Filmes / Doramas / Séries) -->
+    <nav aria-label="Categorias" class="mb-4 flex flex-wrap items-center justify-center gap-2 pb-1">
+      <button
+        id="tab-filmes"
+        type="button"
+        data-category="filmes"
+        class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shrink-0 active:scale-95 bg-cinema-accent text-white shadow-lg shadow-cinema-accent/20"
+      >
+        <span>Filmes</span>
+        <span id="count-filmes" class="text-[11px] px-1.5 py-0.5 rounded-md bg-black/25 text-white/90">0</span>
+      </button>
+
+      <button
+        id="tab-doramas"
+        type="button"
+        data-category="doramas"
+        class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all shrink-0 active:scale-95 bg-cinema-card border border-cinema-border text-gray-300 hover:text-white hover:border-gray-600"
+      >
+        <span>Doramas</span>
+        <span id="count-doramas" class="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-gray-400">0</span>
+      </button>
+
+      <button
+        id="tab-series"
+        type="button"
+        data-category="series"
+        class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all shrink-0 active:scale-95 bg-cinema-card border border-cinema-border text-gray-300 hover:text-white hover:border-gray-600"
+      >
+        <span>Séries</span>
+        <span id="count-series" class="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-gray-400">0</span>
+      </button>
+    </nav>
+
+    <!-- Barra de Filtros, Ordenação, Roleta e Estatísticas -->
+    <div id="controls-bar" class="mb-5 flex flex-col gap-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <!-- Filtros de Status -->
+        <div id="status-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-filter="all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-accent text-white shrink-0 transition-all active:scale-95">Todos</button>
+          <button type="button" data-filter="unwatched" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-cinema-card border border-cinema-border text-gray-300 hover:text-white shrink-0 transition-all active:scale-95">Não assistidos</button>
+          <button type="button" data-filter="in_progress" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-cinema-card border border-cinema-border text-gray-300 hover:text-white shrink-0 transition-all active:scale-95">Em andamento</button>
+          <button type="button" data-filter="watched" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-cinema-card border border-cinema-border text-gray-300 hover:text-white shrink-0 transition-all active:scale-95">Concluídos</button>
+          <button type="button" data-filter="favorites" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-cinema-card border border-cinema-border text-gray-300 hover:text-white shrink-0 transition-all active:scale-95 flex items-center gap-1">
+            <svg class="w-3 h-3 text-cinema-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span>Favoritos</span>
+          </button>
+        </div>
+
+        <!-- Ordenação e Botão Aleatório -->
+        <div class="flex items-center justify-between md:justify-end gap-2 shrink-0">
+          <div id="collection-stats" class="text-[11px] text-gray-400 font-medium truncate">
+            <!-- Estatísticas via JS -->
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select
+              id="sort-select"
+              aria-label="Ordenar catálogo"
+              class="bg-cinema-card border border-cinema-border rounded-xl px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-cinema-indigo"
+            >
+              <option value="az">A–Z</option>
+              <option value="year">Ano (Recentes)</option>
+              <option value="recent">Adicionados</option>
+            </select>
+            <button
+              id="btn-random"
+              type="button"
+              title="Sortear um título não assistido"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cinema-card border border-cinema-border hover:border-cinema-accent/70 text-xs font-semibold text-white transition-all active:scale-95 shrink-0"
+            >
+              <svg class="w-3.5 h-3.5 text-cinema-accent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Aleatório</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Seção Continuar Assistindo -->
+    <section id="continue-watching-section" class="hidden mb-7">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cinema-accent"></span>
+          <span>Continuar assistindo</span>
+        </h2>
+      </div>
+      <div id="continue-watching-list" class="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1">
+        <!-- Cards horizontais via JS -->
+      </div>
+    </section>
+
+    <!-- Banner de Modo Demonstração -->
+    <div id="demo-banner" class="hidden mb-6 rounded-2xl bg-gradient-to-r from-cinema-indigo/15 via-cinema-card to-cinema-accent/15 border border-cinema-border px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3 text-sm text-gray-300">
+        <span class="w-2.5 h-2.5 rounded-full bg-cinema-indigo animate-pulse shrink-0"></span>
+        <span>
+          <strong class="text-white font-semibold">Modo demonstração</strong> — clique em <strong class="text-white">Conectar Drive</strong> para carregar os filmes da sua pasta.
+        </span>
+      </div>
+      <button id="btn-banner-connect" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-cinema-accent hover:opacity-90 text-white transition-all shrink-0">
+        Conectar agora
+      </button>
+    </div>
+
+    <!-- Banner de Erro / Aviso -->
+    <div id="error-box" class="hidden mb-6 rounded-2xl bg-rose-950/40 border border-rose-500/40 p-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <div class="flex-1">
+        <h3 id="error-title" class="text-sm font-semibold text-rose-200">Erro ao carregar pasta</h3>
+        <p id="error-message" class="text-xs sm:text-sm text-rose-300/90 mt-1"></p>
+      </div>
+      <button id="btn-close-error" class="text-rose-300 hover:text-white p-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Estado de Carregamento (Skeleton) -->
+    <div id="loading-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
+      <!-- Preenchido via JS -->
+    </div>
+
+    <!-- Estado Vazio (Busca sem resultados ou pasta sem vídeos) -->
+    <div id="empty-state" class="hidden py-20 text-center flex flex-col items-center justify-center">
+      <div class="w-16 h-16 rounded-2xl bg-cinema-card border border-cinema-border flex items-center justify-center mb-4 text-gray-500">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+          <line x1="7" y1="2" x2="7" y2="22"></line>
+          <line x1="17" y1="2" x2="17" y2="22"></line>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+        </svg>
+      </div>
+      <h2 id="empty-title" class="text-lg font-semibold text-white">Nenhum filme encontrado</h2>
+      <p id="empty-desc" class="text-sm text-gray-400 mt-1 max-w-md">Tente buscar por outro nome ou verifique se há arquivos de vídeo na pasta conectada.</p>
+    </div>
+
+    <!-- Grade de Capas (2:3) -->
+    <section
+      id="movies-grid"
+      aria-label="Catálogo de filmes"
+      class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5"
+    >
+      <!-- Cards inseridos via JS -->
+    </section>
+
+  </main>
+
+  <!-- Tela Dedicada de Episódios (Rolagem Nativa da Página para evitar conflito com Pull-to-Refresh no APK) -->
+  <section id="episodes-modal" class="hidden min-h-[100dvh] w-full bg-cinema-bg flex flex-col">
+    <div class="sticky top-0 z-40 bg-cinema-bg/92 backdrop-blur-md border-b border-cinema-border/80 safe-header">
+      <div class="max-w-4xl mx-auto px-3 sm:px-6 py-3 flex items-center gap-3">
+        <button
+          id="btn-close-episodes"
+          type="button"
+          title="Voltar ao catálogo"
+          class="p-2.5 rounded-xl bg-cinema-card border border-cinema-border hover:border-gray-500 text-white transition-colors shrink-0 active:scale-95"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+
+        <div class="w-11 h-16 rounded-xl overflow-hidden bg-cinema-card border border-cinema-border shrink-0">
+          <img id="episodes-poster" src="" alt="" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" />
+          <div id="episodes-poster-fallback" class="w-full h-full flex items-center justify-center text-gray-500 bg-cinema-card">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="episodes-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-cinema-accent/20 text-white border border-cinema-accent/40">Dorama</span>
+            <span id="episodes-meta" class="text-xs text-gray-400 truncate">Carregando...</span>
+          </div>
+          <h2 id="episodes-title" class="text-sm sm:text-base font-bold text-white truncate mt-0.5">Título</h2>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="btn-toggle-show-watched"
+            type="button"
+            class="px-2.5 sm:px-3 py-2 rounded-xl bg-cinema-card border border-cinema-border hover:border-gray-500 text-xs font-semibold text-gray-200 transition-colors active:scale-95 flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span class="hidden sm:inline">Concluído</span>
+          </button>
+
+          <button
+            id="btn-change-poster"
+            type="button"
+            title="Trocar capa"
+            class="px-2.5 sm:px-3 py-2 rounded-xl bg-cinema-card border border-cinema-border hover:border-cinema-accent/70 text-xs font-medium text-gray-200 hover:text-white transition-colors active:scale-95"
+          >
+            Trocar capa
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Temporadas (quando houver subpastas de temporada) -->
+      <div id="seasons-bar" class="hidden max-w-4xl mx-auto px-3 sm:px-6 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <!-- Botões de temporada via JS -->
+      </div>
+    </div>
+
+    <div class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-5 pb-14">
+      <div id="episodes-loading" class="hidden py-14 text-center text-sm text-gray-400">
+        Carregando episódios...
+      </div>
+      <div id="episodes-empty" class="hidden py-14 text-center text-sm text-gray-400">
+        Nenhum episódio encontrado.
+      </div>
+      <div id="episodes-list" class="space-y-2.5">
+        <!-- Episódios via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal de Configuração (Conectar Google Drive) -->
+  <div id="config-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-cinema-card border border-cinema-border shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+
+      <!-- Cabeçalho do Modal -->
+      <div class="px-6 py-4 border-b border-cinema-border flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-2.5 h-2.5 rounded-full bg-cinema-accent"></div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Conectar Google Drive</h2>
+        </div>
+        <button id="btn-close-config" class="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Corpo do Modal -->
+      <div class="p-6 overflow-y-auto space-y-5">
+        <form id="config-form" class="space-y-4">
+
+          <!-- ID ou URL da Pasta -->
+          <div>
+            <label for="input-folder" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+              ID ou Link da Pasta Principal (Filmes) *
+            </label>
+            <input
+              id="input-folder"
+              type="text"
+              required
+              placeholder="Cole o link da pasta principal ou o ID (ex: 1A2b3C4d5E...)"
+              class="w-full bg-cinema-bg border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo transition-colors"
+            />
+          </div>
+
+          <!-- Pastas Opcionais para Doramas e Séries -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-doramas-folder" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+                Pasta Doramas <span class="text-gray-500 normal-case font-normal">(opcional)</span>
+              </label>
+              <input
+                id="input-doramas-folder"
+                type="text"
+                placeholder="Auto: subpasta 'Doramas'"
+                class="w-full bg-cinema-bg border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo transition-colors"
+              />
+            </div>
+            <div>
+              <label for="input-series-folder" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+                Pasta Séries <span class="text-gray-500 normal-case font-normal">(opcional)</span>
+              </label>
+              <input
+                id="input-series-folder"
+                type="text"
+                placeholder="Auto: subpasta 'Séries'"
+                class="w-full bg-cinema-bg border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo transition-colors"
+              />
+            </div>
+          </div>
+
+          <!-- API Key do Google -->
+          <div>
+            <label for="input-api-key" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+              Chave da API do Google (API Key) *
+            </label>
+            <input
+              id="input-api-key"
+              type="password"
+              required
+              placeholder="AIzaSy..."
+              class="w-full bg-cinema-bg border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo transition-colors"
+            />
+          </div>
+
+          <!-- API Key do TMDB (Opcional) -->
+          <div>
+            <label for="input-tmdb-key" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+              API Key do TMDB <span class="text-gray-500 normal-case font-normal">(opcional — busca capas oficiais automaticamente)</span>
+            </label>
+            <input
+              id="input-tmdb-key"
+              type="password"
+              placeholder="Opcional: chave v3 do themoviedb.org"
+              class="w-full bg-cinema-bg border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo transition-colors"
+            />
+          </div>
+
+          <!-- Salvar no localStorage -->
+          <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+            <input id="input-remember" type="checkbox" checked class="w-4 h-4 rounded border-cinema-border bg-cinema-bg text-cinema-accent focus:ring-cinema-accent/50" />
+            <span class="text-sm text-gray-300">Salvar credenciais neste navegador</span>
+          </label>
+
+          <!-- Opção para abrir direto na tela do Drive -->
+          <label class="flex items-start gap-2.5 cursor-pointer select-none">
+            <input id="input-open-external" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-cinema-border bg-cinema-bg text-cinema-accent focus:ring-cinema-accent/50" />
+            <span class="text-sm text-gray-300 leading-snug">
+              Abrir filmes direto na tela externa do Drive
+              <span class="block text-xs text-gray-500">Use se preferir o player nativo do Drive em vez do player interno.</span>
+            </span>
+          </label>
+
+          <!-- Seletor de Cor do Tema -->
+          <div class="pt-2 border-t border-cinema-border/60">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+              Cor do Tema
+            </span>
+            <div id="theme-selector" class="flex items-center gap-2">
+              <button type="button" data-theme-choice="rose" class="theme-btn flex-1 py-2 px-3 rounded-xl bg-cinema-bg border border-cinema-border text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#e11d48]"></span>
+                <span>Rosa</span>
+              </button>
+              <button type="button" data-theme-choice="purple" class="theme-btn flex-1 py-2 px-3 rounded-xl bg-cinema-bg border border-cinema-border text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#9333ea]"></span>
+                <span>Roxo</span>
+              </button>
+              <button type="button" data-theme-choice="blue" class="theme-btn flex-1 py-2 px-3 rounded-xl bg-cinema-bg border border-cinema-border text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#3b82f6]"></span>
+                <span>Azul</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Botões de Ação -->
+          <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <button
+              type="submit"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-cinema-accent hover:opacity-90 text-white font-semibold text-sm transition-all shadow-lg shadow-cinema-accent/20"
+            >
+              Conectar e Carregar
+            </button>
+            <button
+              type="button"
+              id="btn-use-demo"
+              class="py-2.5 px-4 rounded-xl bg-cinema-bg border border-cinema-border hover:border-gray-600 text-gray-300 hover:text-white font-medium text-sm transition-colors"
+            >
+              Usar Modo Demonstração
+            </button>
+          </div>
+        </form>
+
+        <!-- Backup de Dados e Cache de Capas -->
+        <div class="rounded-xl bg-cinema-bg/70 border border-cinema-border/80 p-4 space-y-3">
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-300">Backup e Desempenho</h3>
+            <p class="text-xs text-gray-400 mt-0.5">Salve seu progresso, favoritos, capas manuais e chaves em um arquivo para restaurar em outro aparelho.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <button id="btn-export-backup" type="button" class="py-2 px-3 rounded-xl bg-cinema-card border border-cinema-border hover:border-gray-500 text-xs font-semibold text-white transition-colors">
+              Exportar Backup
+            </button>
+            <button id="btn-import-backup" type="button" class="py-2 px-3 rounded-xl bg-cinema-card border border-cinema-border hover:border-gray-500 text-xs font-semibold text-white transition-colors">
+              Importar Backup
+            </button>
+            <button id="btn-clear-cache" type="button" class="col-span-2 sm:col-span-1 py-2 px-3 rounded-xl bg-cinema-card border border-cinema-border hover:border-rose-500/60 text-xs font-medium text-gray-300 hover:text-rose-300 transition-colors">
+              Limpar Cache TMDB
+            </button>
+            <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+          <p id="backup-status" class="hidden text-xs font-medium text-emerald-400"></p>
+        </div>
+
+        <!-- Guia Recolhível -->
+        <details class="group rounded-xl bg-cinema-bg/70 border border-cinema-border/80">
+          <summary class="px-4 py-3 text-sm font-medium text-gray-300 cursor-pointer flex items-center justify-between list-none hover:text-white">
+            <span>Como pegar o ID e a API Key?</span>
+            <svg class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </summary>
+          <div class="px-4 pb-4 pt-1 text-xs sm:text-sm text-gray-400 space-y-2.5 border-t border-cinema-border/50">
+            <p><strong class="text-gray-200">1. Compartilhe a pasta:</strong> No Google Drive, clique com o botão direito na pasta de filmes → <em>Compartilhar</em> → mude para <strong>"Qualquer pessoa com o link pode ver"</strong>.</p>
+            <p><strong class="text-gray-200">2. Copie o link:</strong> Copie o endereço da pasta e cole no primeiro campo acima (o app extrai o ID automaticamente).</p>
+            <p><strong class="text-gray-200">3. Crie a API Key gratuita:</strong> Acesse o <em>Google Cloud Console</em>, crie um projeto, ative a <strong>Google Drive API</strong> em "APIs e serviços" e gere uma <strong>Chave de API</strong> em "Credenciais".</p>
+            <p><strong class="text-gray-200">4. Doramas e Séries:</strong> Crie subpastas chamadas <code>Doramas</code> e <code>Séries</code> dentro da pasta principal (ou cole os links separados acima). Dentro delas, crie uma subpasta para cada título com os episódios dentro.</p>
+            <p class="text-xs text-cinema-indigo/90 pt-1">💡 <strong>Dica de Capas e Legendas:</strong> Coloque uma imagem <code>.jpg</code>/<code>.png</code> ou legenda <code>.srt</code>/<code>.vtt</code> com o mesmo nome do vídeo para carregar automaticamente!</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Detalhes do Título (Sinopse, Nota e Trailer) -->
+  <div id="details-modal" class="hidden fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-t-3xl sm:rounded-2xl bg-cinema-card border border-cinema-border shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col">
+      <div class="px-5 py-4 border-b border-cinema-border flex items-center justify-between gap-3 bg-cinema-bg/60">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="details-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-cinema-accent/20 text-white border border-cinema-accent/40 shrink-0">Filme</span>
+          <h2 id="details-title" class="text-base font-bold text-white truncate">Detalhes</h2>
+        </div>
+        <button id="btn-close-details" type="button" title="Fechar" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-colors shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="flex gap-4">
+          <div class="w-24 sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-cinema-bg border border-cinema-border shrink-0">
+            <img id="details-poster" src="" alt="" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" />
+            <div id="details-poster-fallback" class="w-full h-full flex items-center justify-center text-gray-500 bg-cinema-bg">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/></svg>
+            </div>
+          </div>
+
+          <div class="flex-1 min-w-0 space-y-2">
+            <div id="details-meta" class="flex flex-wrap items-center gap-2 text-xs text-gray-300">
+              <!-- Nota, ano e duração -->
+            </div>
+            <div id="details-genres" class="flex flex-wrap gap-1.5">
+              <!-- Gêneros -->
+            </div>
+            <p id="details-overview" class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+              Carregando informações...
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button id="btn-details-play" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-cinema-accent hover:opacity-90 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span id="btn-details-play-text">Assistir agora</span>
+          </button>
+          <a id="btn-details-trailer" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-xl bg-cinema-bg border border-cinema-border hover:border-gray-500 text-gray-200 hover:text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            <span>Ver Trailer</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Seletor Manual de Capas (TMDB) -->
+  <div id="poster-picker-modal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-t-3xl sm:rounded-2xl bg-cinema-card border border-cinema-border shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col">
+      <div class="px-5 py-4 border-b border-cinema-border flex items-center justify-between gap-3 bg-cinema-bg/60">
+        <h2 class="text-base font-bold text-white">Escolher capa no TMDB</h2>
+        <button id="btn-close-poster-picker" type="button" title="Fechar" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 border-b border-cinema-border/70 space-y-3">
+        <form id="poster-search-form" class="flex gap-2">
+          <input
+            id="poster-search-input"
+            type="text"
+            placeholder="Digite o nome em português ou inglês..."
+            class="flex-1 bg-cinema-bg border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-indigo"
+          />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-cinema-accent hover:opacity-90 text-white text-sm font-semibold transition-all shrink-0">
+            Buscar
+          </button>
+        </form>
+        <div class="flex items-center justify-between gap-2">
+          <p id="poster-picker-status" class="text-xs text-gray-400">Buscando...</p>
+          <button id="btn-remove-poster" type="button" class="text-xs font-medium text-rose-400 hover:text-rose-300 shrink-0">
+            Deixar sem capa
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto">
+        <div id="poster-picker-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <!-- Opções de capa via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal do Player em Tela Cheia -->
+  <div id="player-modal" class="hidden fixed inset-0 z-[60] bg-black/95 backdrop-blur-md flex flex-col">
+
+    <!-- Barra Superior do Player -->
+    <div id="player-header" class="flex items-center justify-between gap-1.5 sm:gap-4 px-2.5 sm:px-6 py-2 sm:py-2.5 border-b border-white/10 bg-black/75 backdrop-blur-md safe-header shrink-0">
+      <h2 id="player-title" class="text-sm sm:text-base font-semibold text-white truncate flex-1 min-w-0">Título</h2>
+
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- Botão Próximo Episódio -->
+        <button
+          id="btn-next-episode"
+          type="button"
+          title="Avançar para o próximo episódio"
+          class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-cinema-accent/90 hover:bg-cinema-accent text-white text-xs font-semibold transition-all active:scale-95"
+        >
+          <span class="hidden sm:inline">Próx. Ep</span>
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"></line>
+          </svg>
+        </button>
+
+        <!-- Botão Marcar como Concluído no Player -->
+        <button
+          id="btn-player-watched"
+          type="button"
+          title="Marcar como concluído"
+          class="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-white transition-colors active:scale-95"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </button>
+
+        <!-- Botão Trocar Capa do Filme no Player -->
+        <button
+          id="btn-player-change-poster"
+          type="button"
+          title="Trocar capa deste filme"
+          class="hidden px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-medium text-gray-200 hover:text-white transition-colors active:scale-95"
+        >
+          Capa
+        </button>
+
+        <!-- Alternador de Player (Drive vs Direto) -->
+        <div id="player-mode-switch" class="hidden items-center bg-white/5 border border-white/10 rounded-xl p-0.5 text-xs">
+          <button id="btn-mode-iframe" type="button" class="px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors">
+            Drive
+          </button>
+          <button id="btn-mode-direct" type="button" class="px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors">
+            Direto
+          </button>
+        </div>
+
+        <!-- Botão Tela Cheia + Rotação -->
+        <button
+          id="btn-fullscreen"
+          type="button"
+          title="Tela cheia e girar tela"
+          class="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-white transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+
+        <!-- Botão Abrir Externamente no Drive -->
+        <a
+          id="player-external-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Abrir no Google Drive"
+          class="hidden flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-cinema-accent hover:opacity-90 text-white text-xs font-semibold transition-all shadow-md shadow-cinema-accent/20"
+        >
+          <span class="hidden sm:inline">Externo</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </a>
+
+        <!-- Fechar Player -->
+        <button
+          id="btn-close-player"
+          type="button"
+          title="Fechar player"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Área do Vídeo -->
+    <div id="player-stage" class="flex-1 min-h-0 flex items-center justify-center p-2 sm:p-6 relative">
+      <div id="player-container" class="w-full max-w-6xl max-h-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 relative">
+        <!-- Vídeo / Iframe injetado via JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO E CONSTANTES
+    // =========================================================================
+    const STORAGE_KEY = 'clandesflix_config_v1';
+    const CUSTOM_POSTERS_KEY = 'clandesflix_custom_posters_v1';
+    const TMDB_CACHE_KEY = 'clandesflix_tmdb_cache_v1';
+    const WATCHED_STORAGE_KEY = 'clandesflix_watched_v1';
+    const IN_PROGRESS_STORAGE_KEY = 'clandesflix_in_progress_v1';
+    const FAVORITES_STORAGE_KEY = 'clandesflix_favorites_v1';
+    const PLAYBACK_STORAGE_KEY = 'clandesflix_playback_v1';
+    const THEME_STORAGE_KEY = 'clandesflix_theme_v1';
+
+    const state = {
+      config: {
+        folderId: '',
+        doramasFolderId: '',
+        seriesFolderId: '',
+        apiKey: '',
+        tmdbKey: '',
+        remember: true,
+        openExternal: false
+      },
+      customPosters: {},
+      tmdbCache: {},
+      watched: {},
+      inProgress: {},
+      favorites: {},
+      playback: {},
+      theme: 'rose',
+      isDemo: true,
+      activeCategory: 'filmes',
+      statusFilter: 'all',
+      sortBy: 'az',
+      catalog: {
+        filmes: [],
+        doramas: [],
+        series: []
+      },
+      filteredMovies: [],
+      searchQuery: '',
+      isLoading: false,
+      currentShow: null,
+      currentEpisodes: [],
+      isLastSeason: true,
+      savedCatalogScrollY: 0,
+      currentMovie: null,
+      detailsTarget: null,
+      posterPickerTarget: null,
+      activeSubtitleBlobUrl: null,
+      playerMode: 'iframe'
+    };
+
+    const DEMO_MOVIES = [
+      { id: 'demo-1', title: 'Interestelar', year: '2014', accent: 'from-indigo-900 via-slate-900 to-black', badge: 'Ficção Científica', isDemo: true },
+      { id: 'demo-2', title: 'Blade Runner 2049', year: '2017', accent: 'from-amber-900 via-stone-900 to-black', badge: 'Cyberpunk', isDemo: true },
+      { id: 'demo-3', title: 'A Origem', year: '2010', accent: 'from-sky-900 via-slate-900 to-black', badge: 'Suspense', isDemo: true },
+      { id: 'demo-4', title: 'Duna: Parte Dois', year: '2024', accent: 'from-orange-900 via-zinc-900 to-black', badge: 'Épico', isDemo: true },
+      { id: 'demo-5', title: 'O Poderoso Chefão', year: '1972', accent: 'from-rose-950 via-neutral-900 to-black', badge: 'Clássico', isDemo: true },
+      { id: 'demo-6', title: 'Parasita', year: '2019', accent: 'from-emerald-950 via-zinc-900 to-black', badge: 'Drama', isDemo: true },
+      { id: 'demo-7', title: 'Mad Max: Estrada da Fúria', year: '2015', accent: 'from-red-900 via-stone-900 to-black', badge: 'Ação', isDemo: true },
+      { id: 'demo-8', title: 'A Viagem de Chihiro', year: '2001', accent: 'from-teal-900 via-slate-900 to-black', badge: 'Animação', isDemo: true },
+      { id: 'demo-9', title: 'Clube da Luta', year: '1999', accent: 'from-fuchsia-950 via-zinc-900 to-black', badge: 'Cult', isDemo: true },
+      { id: 'demo-10', title: 'Matrix', year: '1999', accent: 'from-green-950 via-neutral-900 to-black', badge: 'Sci-Fi', isDemo: true },
+      { id: 'demo-11', title: 'Cidade de Deus', year: '2002', accent: 'from-yellow-900 via-stone-900 to-black', badge: 'Nacional', isDemo: true },
+      { id: 'demo-12', title: 'O Cavaleiro das Trevas', year: '2008', accent: 'from-blue-950 via-slate-950 to-black', badge: 'Ação', isDemo: true }
+    ];
+
+    const DEMO_DORAMAS = [
+      {
+        id: 'demo-dorama-1',
+        title: 'Pousando no Amor',
+        year: '2019',
+        category: 'doramas',
+        isShow: true,
+        accent: 'from-rose-900 via-slate-900 to-black',
+        badge: 'Dorama',
+        isDemo: true,
+        episodes: [
+          { id: 'dd-1-1', title: 'Episódio 01 — Vento Inesperado', isEpisode: true, showId: 'demo-dorama-1', showTitle: 'Pousando no Amor', isDemo: true },
+          { id: 'dd-1-2', title: 'Episódio 02 — A Vila Secreta', isEpisode: true, showId: 'demo-dorama-1', showTitle: 'Pousando no Amor', isDemo: true },
+          { id: 'dd-1-3', title: 'Episódio 03 — Promessa na Fronteira', isEpisode: true, showId: 'demo-dorama-1', showTitle: 'Pousando no Amor', isDemo: true }
+        ]
+      },
+      {
+        id: 'demo-dorama-2',
+        title: 'Round 6',
+        year: '2021',
+        category: 'doramas',
+        isShow: true,
+        accent: 'from-pink-950 via-zinc-900 to-black',
+        badge: 'Dorama',
+        isDemo: true,
+        episodes: [
+          { id: 'dd-2-1', title: 'Episódio 01 — Batatinha Frita 1, 2, 3', isEpisode: true, showId: 'demo-dorama-2', showTitle: 'Round 6', isDemo: true },
+          { id: 'dd-2-2', title: 'Episódio 02 — Inferno', isEpisode: true, showId: 'demo-dorama-2', showTitle: 'Round 6', isDemo: true }
+        ]
+      },
+      {
+        id: 'demo-dorama-3',
+        title: 'Alquimia das Almas',
+        year: '2022',
+        category: 'doramas',
+        isShow: true,
+        accent: 'from-indigo-950 via-slate-900 to-black',
+        badge: 'Dorama',
+        isDemo: true,
+        episodes: [
+          { id: 'dd-3-1', title: 'Episódio 01 — O Retorno de Naksu', isEpisode: true, showId: 'demo-dorama-3', showTitle: 'Alquimia das Almas', isDemo: true },
+          { id: 'dd-3-2', title: 'Episódio 02 — A Espada Selada', isEpisode: true, showId: 'demo-dorama-3', showTitle: 'Alquimia das Almas', isDemo: true }
+        ]
+      }
+    ];
+
+    const DEMO_SERIES = [
+      {
+        id: 'demo-serie-1',
+        title: 'Breaking Bad',
+        year: '2008',
+        category: 'series',
+        isShow: true,
+        accent: 'from-emerald-950 via-zinc-900 to-black',
+        badge: 'Série',
+        isDemo: true,
+        episodes: [
+          { id: 'ds-1-1', title: 'S01E01 — Piloto', isEpisode: true, showId: 'demo-serie-1', showTitle: 'Breaking Bad', isDemo: true },
+          { id: 'ds-1-2', title: 'S01E02 — Sem Volta', isEpisode: true, showId: 'demo-serie-1', showTitle: 'Breaking Bad', isDemo: true },
+          { id: 'ds-1-3', title: 'S01E03 — O Saco Está no Rio', isEpisode: true, showId: 'demo-serie-1', showTitle: 'Breaking Bad', isDemo: true }
+        ]
+      },
+      {
+        id: 'demo-serie-2',
+        title: 'Stranger Things',
+        year: '2016',
+        category: 'series',
+        isShow: true,
+        accent: 'from-red-950 via-neutral-900 to-black',
+        badge: 'Série',
+        isDemo: true,
+        episodes: [
+          { id: 'ds-2-1', title: 'S01E01 — O Desaparecimento de Will Byers', isEpisode: true, showId: 'demo-serie-2', showTitle: 'Stranger Things', isDemo: true },
+          { id: 'ds-2-2', title: 'S01E02 — A Estranha na Rua Maple', isEpisode: true, showId: 'demo-serie-2', showTitle: 'Stranger Things', isDemo: true }
+        ]
+      },
+      {
+        id: 'demo-serie-3',
+        title: 'The Last of Us',
+        year: '2023',
+        category: 'series',
+        isShow: true,
+        accent: 'from-amber-950 via-stone-900 to-black',
+        badge: 'Série',
+        isDemo: true,
+        episodes: [
+          { id: 'ds-3-1', title: 'S01E01 — Quando Estiver Perdido na Escuridão', isEpisode: true, showId: 'demo-serie-3', showTitle: 'The Last of Us', isDemo: true },
+          { id: 'ds-3-2', title: 'S01E02 — Infectados', isEpisode: true, showId: 'demo-serie-3', showTitle: 'The Last of Us', isDemo: true }
+        ]
+      }
+    ];
+
+    const FALLBACK_GRADIENTS = [
+      'from-rose-900/90 via-cinema-card to-black',
+      'from-indigo-900/90 via-cinema-card to-black',
+      'from-emerald-900/90 via-cinema-card to-black',
+      'from-amber-900/90 via-cinema-card to-black',
+      'from-purple-900/90 via-cinema-card to-black',
+      'from-sky-900/90 via-cinema-card to-black',
+      'from-teal-900/90 via-cinema-card to-black'
+    ];
+
+    // =========================================================================
+    // REFERÊNCIAS DE ELEMENTOS DO DOM
+    // =========================================================================
+    const el = {
+      appHeader: document.getElementById('app-header'),
+      appMain: document.getElementById('app-main'),
+      btnHome: document.getElementById('btn-home'),
+      searchInput: document.getElementById('search-input'),
+      btnClearSearch: document.getElementById('btn-clear-search'),
+      btnRefresh: document.getElementById('btn-refresh'),
+      refreshIcon: document.getElementById('refresh-icon'),
+      btnOpenConfig: document.getElementById('btn-open-config'),
+      tabFilmes: document.getElementById('tab-filmes'),
+      tabDoramas: document.getElementById('tab-doramas'),
+      tabSeries: document.getElementById('tab-series'),
+      countFilmes: document.getElementById('count-filmes'),
+      countDoramas: document.getElementById('count-doramas'),
+      countSeries: document.getElementById('count-series'),
+      statusFilters: document.getElementById('status-filters'),
+      collectionStats: document.getElementById('collection-stats'),
+      sortSelect: document.getElementById('sort-select'),
+      btnRandom: document.getElementById('btn-random'),
+      continueWatchingSection: document.getElementById('continue-watching-section'),
+      continueWatchingList: document.getElementById('continue-watching-list'),
+      demoBanner: document.getElementById('demo-banner'),
+      btnBannerConnect: document.getElementById('btn-banner-connect'),
+      errorBox: document.getElementById('error-box'),
+      errorTitle: document.getElementById('error-title'),
+      errorMessage: document.getElementById('error-message'),
+      btnCloseError: document.getElementById('btn-close-error'),
+      loadingGrid: document.getElementById('loading-grid'),
+      emptyState: document.getElementById('empty-state'),
+      emptyTitle: document.getElementById('empty-title'),
+      emptyDesc: document.getElementById('empty-desc'),
+      moviesGrid: document.getElementById('movies-grid'),
+      configModal: document.getElementById('config-modal'),
+      btnCloseConfig: document.getElementById('btn-close-config'),
+      configForm: document.getElementById('config-form'),
+      inputFolder: document.getElementById('input-folder'),
+      inputDoramasFolder: document.getElementById('input-doramas-folder'),
+      inputSeriesFolder: document.getElementById('input-series-folder'),
+      inputApiKey: document.getElementById('input-api-key'),
+      inputTmdbKey: document.getElementById('input-tmdb-key'),
+      inputRemember: document.getElementById('input-remember'),
+      inputOpenExternal: document.getElementById('input-open-external'),
+      themeSelector: document.getElementById('theme-selector'),
+      btnExportBackup: document.getElementById('btn-export-backup'),
+      btnImportBackup: document.getElementById('btn-import-backup'),
+      btnClearCache: document.getElementById('btn-clear-cache'),
+      inputImportFile: document.getElementById('input-import-file'),
+      backupStatus: document.getElementById('backup-status'),
+      btnUseDemo: document.getElementById('btn-use-demo'),
+      episodesModal: document.getElementById('episodes-modal'),
+      btnToggleShowWatched: document.getElementById('btn-toggle-show-watched'),
+      btnChangePoster: document.getElementById('btn-change-poster'),
+      btnCloseEpisodes: document.getElementById('btn-close-episodes'),
+      episodesPoster: document.getElementById('episodes-poster'),
+      episodesPosterFallback: document.getElementById('episodes-poster-fallback'),
+      episodesBadge: document.getElementById('episodes-badge'),
+      episodesTitle: document.getElementById('episodes-title'),
+      episodesMeta: document.getElementById('episodes-meta'),
+      seasonsBar: document.getElementById('seasons-bar'),
+      episodesLoading: document.getElementById('episodes-loading'),
+      episodesEmpty: document.getElementById('episodes-empty'),
+      episodesList: document.getElementById('episodes-list'),
+      posterPickerModal: document.getElementById('poster-picker-modal'),
+      btnClosePosterPicker: document.getElementById('btn-close-poster-picker'),
+      posterSearchForm: document.getElementById('poster-search-form'),
+      posterSearchInput: document.getElementById('poster-search-input'),
+      posterPickerStatus: document.getElementById('poster-picker-status'),
+      btnRemovePoster: document.getElementById('btn-remove-poster'),
+      posterPickerGrid: document.getElementById('poster-picker-grid'),
+      detailsModal: document.getElementById('details-modal'),
+      btnCloseDetails: document.getElementById('btn-close-details'),
+      detailsBadge: document.getElementById('details-badge'),
+      detailsTitle: document.getElementById('details-title'),
+      detailsPoster: document.getElementById('details-poster'),
+      detailsPosterFallback: document.getElementById('details-poster-fallback'),
+      detailsMeta: document.getElementById('details-meta'),
+      detailsGenres: document.getElementById('details-genres'),
+      detailsOverview: document.getElementById('details-overview'),
+      btnDetailsPlay: document.getElementById('btn-details-play'),
+      btnDetailsPlayText: document.getElementById('btn-details-play-text'),
+      btnDetailsTrailer: document.getElementById('btn-details-trailer'),
+      playerModal: document.getElementById('player-modal'),
+      playerHeader: document.getElementById('player-header'),
+      playerStage: document.getElementById('player-stage'),
+      playerTitle: document.getElementById('player-title'),
+      btnNextEpisode: document.getElementById('btn-next-episode'),
+      btnPlayerWatched: document.getElementById('btn-player-watched'),
+      btnPlayerChangePoster: document.getElementById('btn-player-change-poster'),
+      playerModeSwitch: document.getElementById('player-mode-switch'),
+      btnModeDirect: document.getElementById('btn-mode-direct'),
+      btnModeIframe: document.getElementById('btn-mode-iframe'),
+      btnFullscreen: document.getElementById('btn-fullscreen'),
+      playerExternalLink: document.getElementById('player-external-link'),
+      btnClosePlayer: document.getElementById('btn-close-player'),
+      playerContainer: document.getElementById('player-container')
+    };
+
+    let playerUiHideTimer = null;
+
+    // =========================================================================
+    // UTILITÁRIOS
+    // =========================================================================
+
+    function extractFolderId(input) {
+      const trimmed = (input || '').trim();
+      if (!trimmed) return '';
+
+      const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderMatch) return folderMatch[1];
+
+      const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch) return idParamMatch[1];
+
+      return trimmed;
+    }
+
+    function stripExtension(filename) {
+      return (filename || '').replace(/\.[^/.]+$/, '').trim();
+    }
+
+    function parseMovieFilename(filename) {
+      let base = stripExtension(filename);
+      base = base.replace(/[._]+/g, ' ');
+
+      let year = '';
+      const maxValidYear = new Date().getFullYear() + 1;
+      const yearMatches = [...base.matchAll(/(?:^|[\s(\[-])((?:19|20)\d{2})(?:[\s)\]-]|$)/g)];
+      for (let i = yearMatches.length - 1; i >= 0; i--) {
+        const m = yearMatches[i];
+        const yNum = Number(m[1]);
+        const textBefore = base.slice(0, m.index).trim();
+        const isBracketed = /[(\[]/.test(m[0]);
+        if (yNum >= 1920 && yNum <= maxValidYear && (isBracketed || textBefore.length >= 2)) {
+          year = m[1];
+          base = textBefore || base.replace(m[0], ' ').trim();
+          break;
+        }
+      }
+
+      const releaseTags = /\b(4k|2160p|1080p|720p|480p|bluray|bdrip|brrip|web-?dl|webrip|hdrip|dvdrip|x264|x265|h264|h265|hevc|aac|ac3|dts|dual|dublado|dub|legendado|leg|nacional|remux|proper|extended|directors cut|completo|completa|k-?drama|c-?drama|j-?drama|dorama|doramas|mini\s*s[eé]rie|s\d{1,2}|t\d{1,2}|\d+[ªaºo]?\s*temporada|temporada\s*\d+|temp\.?\s*\d+)\b/gi;
+      base = base.replace(releaseTags, '');
+      base = base.replace(/\[[^\]]*\]/g, '').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+      base = base.replace(/[-–—]+$/, '').trim();
+
+      return {
+        title: base || stripExtension(filename),
+        year
+      };
+    }
+
+    async function runWithConcurrency(items, limit, worker) {
+      const queue = [...items];
+      const runners = Array.from({ length: Math.min(limit, queue.length) }, async () => {
+        while (queue.length) {
+          const item = queue.shift();
+          await worker(item);
+        }
+      });
+      await Promise.all(runners);
+    }
+
+    function scoreTmdbCandidate(item, queryTitle, targetYear) {
+      if (!item || !item.poster_path) return -1;
+
+      const normQuery = normalizeLabel(queryTitle).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+      const titles = [
+        item.title,
+        item.original_title,
+        item.name,
+        item.original_name
+      ].filter(Boolean).map(t => normalizeLabel(t).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim());
+
+      let score = 0;
+
+      if (titles.some(t => t === normQuery)) {
+        score += 120;
+      } else if (titles.some(t => t.startsWith(normQuery) || normQuery.startsWith(t))) {
+        score += 70;
+      } else if (titles.some(t => t.includes(normQuery) || normQuery.includes(t))) {
+        score += 40;
+      } else {
+        const qWords = normQuery.split(' ').filter(w => w.length > 1);
+        if (qWords.length) {
+          let bestOverlap = 0;
+          titles.forEach(t => {
+            const matched = qWords.filter(w => t.includes(w)).length;
+            bestOverlap = Math.max(bestOverlap, matched / qWords.length);
+          });
+          score += bestOverlap * 35;
+        }
+      }
+
+      const itemYear = Number((item.release_date || item.first_air_date || '').slice(0, 4));
+      if (targetYear && itemYear) {
+        const diff = Math.abs(Number(targetYear) - itemYear);
+        if (diff === 0) score += 45;
+        else if (diff === 1) score += 25;
+        else if (diff <= 3) score += 5;
+        else score -= 15;
+      }
+
+      const votes = Number(item.vote_count || 0);
+      const pop = Number(item.popularity || 0);
+      score += Math.min(Math.log10(votes + 1) * 12, 35);
+      score += Math.min(Math.log10(pop + 1) * 6, 15);
+
+      return score;
+    }
+
+    async function fetchTmdbPoster(title, year, tmdbKey, mediaType = 'movie') {
+      if (!tmdbKey || !title) return '';
+      const cacheKey = `${mediaType}:${normalizeLabel(title)}:${year || ''}`;
+      if (state.tmdbCache[cacheKey]) {
+        return state.tmdbCache[cacheKey];
+      }
+
+      const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
+      const yearParam = mediaType === 'tv' ? 'first_air_date_year' : 'year';
+
+      const searchStep = async (lang, useYear) => {
+        try {
+          const params = new URLSearchParams({
+            api_key: tmdbKey,
+            query: title,
+            language: lang,
+            include_adult: 'false'
+          });
+          if (useYear && year) params.set(yearParam, year);
+
+          const res = await fetch(`https://api.themoviedb.org/3/search/${endpoint}?${params.toString()}`);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return (data.results || []).filter(item => item.poster_path);
+        } catch (err) {
+          return [];
+        }
+      };
+
+      const pickBest = (candidates) => {
+        if (!candidates.length) return null;
+        let best = null;
+        let bestScore = -Infinity;
+        for (const item of candidates) {
+          const s = scoreTmdbCandidate(item, title, year);
+          if (s > bestScore) {
+            bestScore = s;
+            best = item;
+          }
+        }
+        return best;
+      };
+
+      let finalUrl = '';
+
+      if (year) {
+        const withYear = await searchStep('pt-BR', true);
+        const bestWithYear = pickBest(withYear);
+        if (bestWithYear) finalUrl = `https://image.tmdb.org/t/p/w500${bestWithYear.poster_path}`;
+      }
+
+      if (!finalUrl) {
+        const ptResults = await searchStep('pt-BR', false);
+        const bestPt = pickBest(ptResults);
+        if (bestPt) finalUrl = `https://image.tmdb.org/t/p/w500${bestPt.poster_path}`;
+      }
+
+      if (!finalUrl) {
+        const enResults = await searchStep('en-US', false);
+        const bestEn = pickBest(enResults);
+        if (bestEn) finalUrl = `https://image.tmdb.org/t/p/w500${bestEn.poster_path}`;
+      }
+
+      if (finalUrl) {
+        state.tmdbCache[cacheKey] = finalUrl;
+        saveTmdbCache();
+      }
+      return finalUrl;
+    }
+
+    function isSubtitleFile(file) {
+      return /\.(srt|vtt)$/i.test(file.name || '');
+    }
+
+    function buildSubtitleMap(files) {
+      const map = new Map();
+      files.filter(isSubtitleFile).forEach((sub) => {
+        const key = normalizeLabel(stripExtension(sub.name));
+        if (key && !map.has(key)) {
+          map.set(key, sub);
+        }
+      });
+      return map;
+    }
+
+    function srtToVtt(srtText) {
+      const clean = String(srtText || '').replace(/\r+/g, '').trim();
+      if (/^WEBVTT/i.test(clean)) return clean;
+      const converted = clean
+        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
+        .replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+      return `WEBVTT\n\n${converted}`;
+    }
+
+    function formatTime(sec) {
+      const total = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getGradientForTitle(title) {
+      let hash = 0;
+      for (let i = 0; i < title.length; i++) {
+        hash = title.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return FALLBACK_GRADIENTS[Math.abs(hash) % FALLBACK_GRADIENTS.length];
+    }
+
+    function isVideoFile(file) {
+      if (file.mimeType && file.mimeType.startsWith('video/')) return true;
+      return /\.(mp4|mkv|avi|mov|webm|m4v|wmv|flv)$/i.test(file.name || '');
+    }
+
+    function isImageFile(file) {
+      if (file.mimeType && file.mimeType.startsWith('image/')) return true;
+      return /\.(jpg|jpeg|png|webp)$/i.test(file.name || '');
+    }
+
+    function isFolderFile(file) {
+      return file.mimeType === 'application/vnd.google-apps.folder';
+    }
+
+    function normalizeLabel(text) {
+      return (text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function naturalCompare(a, b) {
+      return (a || '').localeCompare(b || '', 'pt-BR', { numeric: true, sensitivity: 'base' });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA LOCAL
+    // =========================================================================
+
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.folderId && parsed.apiKey) {
+          state.config = {
+            folderId: parsed.folderId || '',
+            doramasFolderId: parsed.doramasFolderId || '',
+            seriesFolderId: parsed.seriesFolderId || '',
+            apiKey: parsed.apiKey || '',
+            tmdbKey: parsed.tmdbKey || '',
+            remember: parsed.remember !== false,
+            openExternal: Boolean(parsed.openExternal)
+          };
+          return true;
+        }
+      } catch (err) {
+        console.warn('Falha ao ler configuração salva:', err);
+      }
+      return false;
+    }
+
+    function saveConfig() {
+      try {
+        if (state.config.remember) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (err) {
+        console.warn('Falha ao salvar configuração:', err);
+      }
+    }
+
+    function loadCustomPosters() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_POSTERS_KEY);
+        state.customPosters = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        state.customPosters = {};
+      }
+    }
+
+    function saveCustomPosters() {
+      try {
+        localStorage.setItem(CUSTOM_POSTERS_KEY, JSON.stringify(state.customPosters));
+      } catch (_) {}
+    }
+
+    function loadWatched() {
+      try {
+        const raw = localStorage.getItem(WATCHED_STORAGE_KEY);
+        state.watched = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        state.watched = {};
+      }
+    }
+
+    function saveWatched() {
+      try {
+        localStorage.setItem(WATCHED_STORAGE_KEY, JSON.stringify(state.watched));
+      } catch (_) {}
+    }
+
+    function isWatched(id) {
+      return Boolean(id && state.watched[id]);
+    }
+
+    function loadInProgress() {
+      try {
+        const raw = localStorage.getItem(IN_PROGRESS_STORAGE_KEY);
+        state.inProgress = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        state.inProgress = {};
+      }
+    }
+
+    function saveInProgress() {
+      try {
+        localStorage.setItem(IN_PROGRESS_STORAGE_KEY, JSON.stringify(state.inProgress));
+      } catch (_) {}
+    }
+
+    function isInProgress(id) {
+      return Boolean(id && state.inProgress[id] && !state.watched[id]);
+    }
+
+    function setWatchedState(id, value) {
+      if (!id) return;
+      if (value) {
+        state.watched[id] = true;
+        delete state.inProgress[id];
+      } else {
+        delete state.watched[id];
+      }
+      saveWatched();
+      saveInProgress();
+    }
+
+    function setInProgressState(id, value) {
+      if (!id) return;
+      if (value) {
+        state.inProgress[id] = true;
+        delete state.watched[id];
+      } else {
+        delete state.inProgress[id];
+      }
+      saveWatched();
+      saveInProgress();
+    }
+
+    function loadTmdbCache() {
+      try {
+        const raw = localStorage.getItem(TMDB_CACHE_KEY);
+        state.tmdbCache = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        state.tmdbCache = {};
+      }
+    }
+
+    function saveTmdbCache() {
+      try {
+        localStorage.setItem(TMDB_CACHE_KEY, JSON.stringify(state.tmdbCache));
+      } catch (_) {}
+    }
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+        state.favorites = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        state.favorites = {};
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(state.favorites));
+      } catch (_) {}
+    }
+
+    function isFavorite(id) {
+      return Boolean(id && state.favorites[id]);
+    }
+
+    function toggleFavorite(id) {
+      if (!id) return;
+      if (state.favorites[id]) {
+        delete state.favorites[id];
+      } else {
+        state.favorites[id] = true;
+      }
+      saveFavorites();
+    }
+
+    function loadPlayback() {
+      try {
+        const raw = localStorage.getItem(PLAYBACK_STORAGE_KEY);
+        state.playback = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        state.playback = {};
+      }
+    }
+
+    function savePlayback() {
+      try {
+        localStorage.setItem(PLAYBACK_STORAGE_KEY, JSON.stringify(state.playback));
+      } catch (_) {}
+    }
+
+    function updatePlaybackPosition(id, currentTime, duration) {
+      if (!id || !duration || duration < 30) return;
+      const pct = currentTime / duration;
+      if (pct >= 0.94) {
+        delete state.playback[id];
+      } else if (currentTime >= 10) {
+        state.playback[id] = {
+          currentTime: Math.floor(currentTime),
+          duration: Math.floor(duration),
+          updatedAt: Date.now()
+        };
+      }
+      savePlayback();
+    }
+
+    function getPlaybackPercent(id) {
+      const p = id ? state.playback[id] : null;
+      if (!p || !p.duration || !p.currentTime) return 0;
+      return Math.min(100, Math.max(0, Math.round((p.currentTime / p.duration) * 100)));
+    }
+
+    function applyTheme(themeName) {
+      const valid = ['rose', 'purple', 'blue'].includes(themeName) ? themeName : 'rose';
+      state.theme = valid;
+      if (valid === 'rose') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', valid);
+      }
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, valid);
+      } catch (_) {}
+      updateThemeButtons();
+    }
+
+    function loadTheme() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        applyTheme(saved || 'rose');
+      } catch (_) {
+        applyTheme('rose');
+      }
+    }
+
+    function updateThemeButtons() {
+      if (!el.themeSelector) return;
+      el.themeSelector.querySelectorAll('.theme-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-theme-choice') === state.theme;
+        btn.className = active
+          ? 'theme-btn flex-1 py-2 px-3 rounded-xl bg-cinema-accent/20 border border-cinema-accent text-xs font-semibold text-white flex items-center justify-center gap-2 transition-all'
+          : 'theme-btn flex-1 py-2 px-3 rounded-xl bg-cinema-bg border border-cinema-border hover:border-gray-600 text-xs font-semibold text-gray-300 flex items-center justify-center gap-2 transition-all';
+      });
+    }
+
+    function showBackupStatus(msg, isError = false) {
+      el.backupStatus.textContent = msg;
+      el.backupStatus.className = `text-xs font-medium ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+      el.backupStatus.classList.remove('hidden');
+    }
+
+    function exportBackupData() {
+      const payload = {
+        app: 'ClandesFlix',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        config: state.config,
+        customPosters: state.customPosters,
+        watched: state.watched,
+        inProgress: state.inProgress,
+        favorites: state.favorites,
+        playback: state.playback,
+        theme: state.theme
+      };
+
+      try {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `clandesflix-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showBackupStatus('Backup exportado com sucesso!');
+      } catch (_) {
+        showBackupStatus('Não foi possível exportar o arquivo neste aparelho.', true);
+      }
+    }
+
+    function importBackupFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (!data || data.app !== 'ClandesFlix') {
+            showBackupStatus('Arquivo de backup inválido.', true);
+            return;
+          }
+          if (data.config && data.config.folderId && data.config.apiKey) {
+            state.config = { ...state.config, ...data.config };
+            saveConfig();
+          }
+          if (data.customPosters && typeof data.customPosters === 'object') {
+            state.customPosters = data.customPosters;
+            saveCustomPosters();
+          }
+          if (data.watched && typeof data.watched === 'object') {
+            state.watched = data.watched;
+            saveWatched();
+          }
+          if (data.inProgress && typeof data.inProgress === 'object') {
+            state.inProgress = data.inProgress;
+            saveInProgress();
+          }
+          if (data.favorites && typeof data.favorites === 'object') {
+            state.favorites = data.favorites;
+            saveFavorites();
+          }
+          if (data.playback && typeof data.playback === 'object') {
+            state.playback = data.playback;
+            savePlayback();
+          }
+          if (data.theme) {
+            applyTheme(data.theme);
+          }
+
+          showBackupStatus('Backup restaurado com sucesso! Recarregando catálogo...');
+          setTimeout(() => {
+            closeConfigModal();
+            if (state.config.folderId && state.config.apiKey) {
+              loadDriveCatalog();
+            } else {
+              applyFilterAndRender();
+            }
+          }, 900);
+        } catch (_) {
+          showBackupStatus('Erro ao ler o arquivo JSON de backup.', true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function updateShowWatchedButton() {
+      const show = state.currentShow;
+      if (!show || !el.btnToggleShowWatched) return;
+      const watched = isWatched(show.id);
+      const inProg = isInProgress(show.id);
+
+      if (watched) {
+        el.btnToggleShowWatched.className = 'px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500 border border-emerald-400 text-xs font-semibold text-white transition-colors active:scale-95 flex items-center gap-1.5';
+        el.btnToggleShowWatched.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="hidden sm:inline">Concluído</span>';
+      } else if (inProg) {
+        el.btnToggleShowWatched.className = 'px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500 border border-amber-400 text-xs font-semibold text-black transition-colors active:scale-95 flex items-center gap-1.5';
+        el.btnToggleShowWatched.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="hidden sm:inline">Em andamento</span>';
+      } else {
+        el.btnToggleShowWatched.className = 'px-2.5 sm:px-3 py-2 rounded-xl bg-cinema-card border border-cinema-border hover:border-gray-500 text-xs font-semibold text-gray-200 transition-colors active:scale-95 flex items-center gap-1.5';
+        el.btnToggleShowWatched.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="hidden sm:inline">Concluído</span>';
+      }
+    }
+
+    function updatePlayerWatchedButton() {
+      const item = state.currentMovie;
+      if (!item || !el.btnPlayerWatched) return;
+      const watched = isWatched(item.id);
+      if (watched) {
+        el.btnPlayerWatched.className = 'p-2 rounded-xl bg-emerald-500 border border-emerald-400 text-white transition-colors active:scale-95';
+        el.btnPlayerWatched.title = 'Desmarcar como concluído';
+      } else {
+        el.btnPlayerWatched.className = 'p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-white transition-colors active:scale-95';
+        el.btnPlayerWatched.title = 'Marcar como concluído';
+      }
+    }
+
+    function syncShowProgressFromEpisodes() {
+      const show = state.currentShow;
+      const episodes = state.currentEpisodes || [];
+      if (!show || !episodes.length) return;
+
+      const watchedCount = episodes.filter((ep) => isWatched(ep.id)).length;
+      const lastEp = episodes[episodes.length - 1];
+      const lastWatched = Boolean(lastEp && isWatched(lastEp.id));
+
+      if (state.isLastSeason && lastWatched) {
+        setWatchedState(show.id, true);
+      } else if (watchedCount > 0) {
+        setInProgressState(show.id, true);
+      } else {
+        setWatchedState(show.id, false);
+        setInProgressState(show.id, false);
+      }
+
+      updateShowWatchedButton();
+      applyFilterAndRender();
+    }
+
+    // =========================================================================
+    // CONTROLE DE INTERFACE (ERROS, CARREGAMENTO, ABAS)
+    // =========================================================================
+
+    function showError(title, message) {
+      el.errorTitle.textContent = title || 'Aviso';
+      el.errorMessage.textContent = message || '';
+      el.errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      el.errorBox.classList.add('hidden');
+    }
+
+    function setLoading(loading) {
+      state.isLoading = loading;
+      if (loading) {
+        el.refreshIcon.classList.add('animate-spin');
+        el.moviesGrid.classList.add('hidden');
+        el.emptyState.classList.add('hidden');
+        el.loadingGrid.classList.remove('hidden');
+        if (!el.loadingGrid.children.length) {
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i < 12; i++) {
+            const sk = document.createElement('div');
+            sk.className = 'aspect-[2/3] rounded-2xl bg-cinema-card border border-cinema-border/60 animate-pulse';
+            frag.appendChild(sk);
+          }
+          el.loadingGrid.appendChild(frag);
+        }
+      } else {
+        el.refreshIcon.classList.remove('animate-spin');
+        el.loadingGrid.classList.add('hidden');
+        el.moviesGrid.classList.remove('hidden');
+      }
+    }
+
+    function updateCategoryCounts() {
+      el.countFilmes.textContent = String(state.catalog.filmes.length);
+      el.countDoramas.textContent = String(state.catalog.doramas.length);
+      el.countSeries.textContent = String(state.catalog.series.length);
+    }
+
+    function setActiveCategory(category) {
+      state.activeCategory = category;
+      const tabs = [
+        { key: 'filmes', btn: el.tabFilmes, count: el.countFilmes, placeholder: 'Buscar filme...' },
+        { key: 'doramas', btn: el.tabDoramas, count: el.countDoramas, placeholder: 'Buscar dorama...' },
+        { key: 'series', btn: el.tabSeries, count: el.countSeries, placeholder: 'Buscar série...' }
+      ];
+
+      tabs.forEach(({ key, btn, count, placeholder }) => {
+        const active = key === category;
+        if (active) {
+          btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shrink-0 active:scale-95 bg-cinema-accent text-white shadow-lg shadow-cinema-accent/20';
+          count.className = 'text-[11px] px-1.5 py-0.5 rounded-md bg-black/25 text-white/90';
+          el.searchInput.placeholder = placeholder;
+        } else {
+          btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all shrink-0 active:scale-95 bg-cinema-card border border-cinema-border text-gray-300 hover:text-white hover:border-gray-600';
+          count.className = 'text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-gray-400';
+        }
+      });
+
+      applyFilterAndRender();
+    }
+
+    // =========================================================================
+    // GOOGLE DRIVE API E CARREGAMENTO DO CATÁLOGO
+    // =========================================================================
+
+    async function fetchDriveFiles(folderId, apiKey) {
+      const files = [];
+      let pageToken = '';
+
+      do {
+        const params = new URLSearchParams({
+          q: `'${folderId}' in parents and trashed = false`,
+          fields: 'nextPageToken, files(id, name, mimeType, size, thumbnailLink, createdTime)',
+          pageSize: '1000',
+          orderBy: 'name',
+          key: apiKey
+        });
+        if (pageToken) params.set('pageToken', pageToken);
+
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`);
+        if (!res.ok) {
+          let errMsg = `Erro HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error?.message) errMsg = errJson.error.message;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+
+        const data = await res.json();
+        if (Array.isArray(data.files)) {
+          files.push(...data.files);
+        }
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+
+      return files;
+    }
+
+    function buildImageMap(files) {
+      const map = new Map();
+      files.filter(isImageFile).forEach((img) => {
+        const key = normalizeLabel(stripExtension(img.name));
+        if (key && !map.has(key)) {
+          map.set(key, `https://www.googleapis.com/drive/v3/files/${img.id}?alt=media&key=${encodeURIComponent(state.config.apiKey)}`);
+        }
+      });
+      return map;
+    }
+
+    function resolvePosterUrl(item) {
+      const custom = state.customPosters[item.id];
+      if (custom === '__NONE__') return '';
+      if (custom) return custom;
+      return item.poster || '';
+    }
+
+    async function loadDemoCatalog() {
+      state.isDemo = true;
+      hideError();
+      el.demoBanner.classList.remove('hidden');
+
+      state.catalog.filmes = DEMO_MOVIES.map((m) => ({ ...m, category: 'filmes', isShow: false }));
+      state.catalog.doramas = DEMO_DORAMAS.map((d) => ({ ...d, category: 'doramas', isShow: true }));
+      state.catalog.series = DEMO_SERIES.map((s) => ({ ...s, category: 'series', isShow: true }));
+
+      updateCategoryCounts();
+      setActiveCategory(state.activeCategory);
+    }
+
+    async function loadDriveCatalog() {
+      const { folderId, doramasFolderId, seriesFolderId, apiKey, tmdbKey } = state.config;
+      if (!folderId || !apiKey) {
+        loadDemoCatalog();
+        return;
+      }
+
+      state.isDemo = false;
+      el.demoBanner.classList.add('hidden');
+      hideError();
+      setLoading(true);
+
+      try {
+        const rootFiles = await fetchDriveFiles(folderId, apiKey);
+        const rootImages = buildImageMap(rootFiles);
+        const rootSubtitles = buildSubtitleMap(rootFiles);
+
+        const movieFiles = rootFiles.filter(isVideoFile).sort((a, b) => naturalCompare(a.name, b.name));
+        const movies = movieFiles.map((file) => {
+          const parsed = parseMovieFilename(file.name);
+          const baseKey = normalizeLabel(stripExtension(file.name));
+          const localPoster = rootImages.get(baseKey) || '';
+          const localSub = rootSubtitles.get(baseKey) || null;
+          return {
+            id: file.id,
+            rawName: file.name,
+            title: parsed.title,
+            year: parsed.year,
+            createdTime: file.createdTime || '',
+            mimeType: file.mimeType,
+            category: 'filmes',
+            isShow: false,
+            poster: localPoster,
+            subtitleFile: localSub,
+            accent: getGradientForTitle(parsed.title),
+            badge: 'Filme',
+            isDemo: false
+          };
+        });
+
+        const rootFolders = rootFiles.filter(isFolderFile);
+        let resolvedDoramasId = doramasFolderId;
+        let resolvedSeriesId = seriesFolderId;
+
+        if (!resolvedDoramasId) {
+          const match = rootFolders.find((f) => ['dorama', 'doramas', 'kdrama', 'kdramas'].includes(normalizeLabel(f.name)));
+          if (match) resolvedDoramasId = match.id;
+        }
+        if (!resolvedSeriesId) {
+          const match = rootFolders.find((f) => ['serie', 'series'].includes(normalizeLabel(f.name)));
+          if (match) resolvedSeriesId = match.id;
+        }
+
+        const loadShowCategory = async (catFolderId, categoryKey, badgeLabel) => {
+          if (!catFolderId) return [];
+          const items = await fetchDriveFiles(catFolderId, apiKey);
+          const imagesMap = buildImageMap(items);
+          const folders = items.filter(isFolderFile).sort((a, b) => naturalCompare(a.name, b.name));
+
+          return folders.map((folder) => {
+            const parsed = parseMovieFilename(folder.name);
+            const localPoster = imagesMap.get(normalizeLabel(folder.name)) || '';
+            return {
+              id: folder.id,
+              rawName: folder.name,
+              title: parsed.title,
+              year: parsed.year,
+              createdTime: folder.createdTime || '',
+              category: categoryKey,
+              isShow: true,
+              poster: localPoster,
+              accent: getGradientForTitle(parsed.title),
+              badge: badgeLabel,
+              isDemo: false
+            };
+          });
+        };
+
+        const [doramas, series] = await Promise.all([
+          loadShowCategory(resolvedDoramasId, 'doramas', 'Dorama'),
+          loadShowCategory(resolvedSeriesId, 'series', 'Série')
+        ]);
+
+        state.catalog.filmes = movies;
+        state.catalog.doramas = doramas;
+        state.catalog.series = series;
+
+        updateCategoryCounts();
+        setLoading(false);
+        applyFilterAndRender();
+
+        if (tmdbKey) {
+          const toFetch = [
+            ...movies.filter((m) => !resolvePosterUrl(m) && state.customPosters[m.id] !== '__NONE__'),
+            ...series.filter((s) => !resolvePosterUrl(s) && state.customPosters[s.id] !== '__NONE__')
+          ];
+
+          runWithConcurrency(toFetch, 4, async (item) => {
+            const mediaType = item.isShow ? 'tv' : 'movie';
+            const posterUrl = await fetchTmdbPoster(item.title, item.year, tmdbKey, mediaType);
+            if (posterUrl) {
+              item.poster = posterUrl;
+              updateCardPosterInDom(item);
+            }
+          });
+        }
+      } catch (err) {
+        setLoading(false);
+        showError(
+          'Não foi possível carregar o Google Drive',
+          `${err.message}. Verifique se a pasta está compartilhada como "Qualquer pessoa com o link" e se a API Key é válida.`
+        );
+      }
+    }
+
+    function updateCardPosterInDom(item) {
+      const card = el.moviesGrid.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`);
+      if (!card) return;
+      const posterUrl = resolvePosterUrl(item);
+      const img = card.querySelector('.card-poster-img');
+      const fallback = card.querySelector('.card-poster-fallback');
+
+      if (posterUrl && img && fallback) {
+        img.src = posterUrl;
+        img.classList.remove('hidden');
+        fallback.classList.add('hidden');
+      } else if (img && fallback) {
+        img.src = '';
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DO CATÁLOGO
+    // =========================================================================
+
+    function updateStatusFilterButtons() {
+      if (!el.statusFilters) return;
+      el.statusFilters.querySelectorAll('.filter-pill').forEach((btn) => {
+        const active = btn.getAttribute('data-filter') === state.statusFilter;
+        const isFav = btn.getAttribute('data-filter') === 'favorites';
+        btn.className = active
+          ? `filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-accent text-white shrink-0 transition-all active:scale-95 ${isFav ? 'flex items-center gap-1' : ''}`
+          : `filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-cinema-card border border-cinema-border text-gray-300 hover:text-white shrink-0 transition-all active:scale-95 ${isFav ? 'flex items-center gap-1' : ''}`;
+      });
+    }
+
+    function updateCollectionStats() {
+      const list = state.catalog[state.activeCategory] || [];
+      const total = list.length;
+      const done = list.filter((i) => isWatched(i.id)).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const label = state.activeCategory === 'filmes'
+        ? 'filmes'
+        : state.activeCategory === 'doramas'
+          ? 'doramas'
+          : 'séries';
+      el.collectionStats.textContent = `${done} de ${total} ${label} concluídos • ${pct}%`;
+    }
+
+    function renderContinueWatching() {
+      if (state.searchQuery || state.statusFilter !== 'all') {
+        el.continueWatchingSection.classList.add('hidden');
+        return;
+      }
+
+      const allItems = [
+        ...state.catalog.filmes,
+        ...state.catalog.doramas,
+        ...state.catalog.series
+      ];
+
+      const resumeItems = allItems.filter((item) => {
+        if (isWatched(item.id)) return false;
+        if (item.isShow) return isInProgress(item.id);
+        return getPlaybackPercent(item.id) > 0;
+      });
+
+      if (!resumeItems.length) {
+        el.continueWatchingSection.classList.add('hidden');
+        return;
+      }
+
+      resumeItems.sort((a, b) => {
+        const ta = state.playback[a.id]?.updatedAt || 0;
+        const tb = state.playback[b.id]?.updatedAt || 0;
+        return tb - ta;
+      });
+
+      el.continueWatchingList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      resumeItems.slice(0, 12).forEach((item) => {
+        const posterUrl = resolvePosterUrl(item);
+        const pct = item.isShow ? 0 : getPlaybackPercent(item.id);
+        const savedTime = !item.isShow && state.playback[item.id] ? formatTime(state.playback[item.id].currentTime) : '';
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'w-44 sm:w-52 shrink-0 text-left rounded-2xl bg-cinema-card border border-cinema-border hover:border-cinema-accent/70 overflow-hidden transition-all active:scale-95 flex items-center gap-3 p-2.5';
+        card.innerHTML = `
+          <div class="w-11 h-16 rounded-xl overflow-hidden bg-cinema-bg border border-cinema-border shrink-0 relative">
+            ${posterUrl
+              ? `<img src="${escapeHtml(posterUrl)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`
+              : `<div class="w-full h-full bg-gradient-to-br ${item.accent || 'from-slate-800 to-black'} flex items-center justify-center text-white/80"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>`
+            }
+          </div>
+          <div class="flex-1 min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider ${item.isShow ? 'text-amber-400' : 'text-cinema-accent'}">
+              ${item.isShow ? 'Em andamento' : `Aos ${savedTime}`}
+            </span>
+            <p class="text-xs font-semibold text-white line-clamp-2 leading-snug mt-0.5">${escapeHtml(item.title)}</p>
+            ${pct > 0 ? `
+              <div class="mt-2 h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full bg-cinema-accent rounded-full" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (item.isShow) {
+            openEpisodesModal(item);
+          } else {
+            openPlayer(item);
+          }
+        });
+        frag.appendChild(card);
+      });
+
+      el.continueWatchingList.appendChild(frag);
+      el.continueWatchingSection.classList.remove('hidden');
+    }
+
+    function applyFilterAndRender() {
+      const list = state.catalog[state.activeCategory] || [];
+      const q = normalizeLabel(state.searchQuery);
+
+      let result = list.filter((item) => {
+        if (q && !normalizeLabel(item.title).includes(q) && !normalizeLabel(item.rawName || '').includes(q)) {
+          return false;
+        }
+        if (state.statusFilter === 'watched') return isWatched(item.id);
+        if (state.statusFilter === 'in_progress') {
+          return isInProgress(item.id) || (!item.isShow && !isWatched(item.id) && getPlaybackPercent(item.id) > 0);
+        }
+        if (state.statusFilter === 'unwatched') return !isWatched(item.id);
+        if (state.statusFilter === 'favorites') return isFavorite(item.id);
+        return true;
+      });
+
+      result = [...result];
+      if (state.sortBy === 'year') {
+        result.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || naturalCompare(a.title, b.title));
+      } else if (state.sortBy === 'recent') {
+        result.sort((a, b) => String(b.createdTime || '').localeCompare(String(a.createdTime || '')) || naturalCompare(a.title, b.title));
+      } else {
+        result.sort((a, b) => naturalCompare(a.title, b.title));
+      }
+
+      state.filteredMovies = result;
+      updateCollectionStats();
+      renderContinueWatching();
+      renderMoviesGrid();
+    }
+
+    function pickRandomItem() {
+      const list = state.catalog[state.activeCategory] || [];
+      const candidates = list.filter((item) => !isWatched(item.id));
+      const pool = candidates.length ? candidates : list;
+      if (!pool.length) return;
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      if (chosen.isShow) {
+        openEpisodesModal(chosen);
+      } else {
+        openDetailsModal(chosen);
+      }
+    }
+
+    function renderMoviesGrid() {
+      el.moviesGrid.innerHTML = '';
+
+      if (!state.filteredMovies.length) {
+        el.moviesGrid.classList.add('hidden');
+        el.emptyState.classList.remove('hidden');
+        const catName = state.activeCategory === 'filmes'
+          ? 'filme'
+          : state.activeCategory === 'doramas'
+            ? 'dorama'
+            : 'série';
+        el.emptyTitle.textContent = `Nenhum ${catName} encontrado`;
+        el.emptyDesc.textContent = state.searchQuery || state.statusFilter !== 'all'
+          ? 'Tente limpar a busca ou trocar o filtro selecionado.'
+          : 'Verifique se há arquivos ou subpastas nesta categoria no Google Drive.';
+        return;
+      }
+
+      el.emptyState.classList.add('hidden');
+      el.moviesGrid.classList.remove('hidden');
+
+      const frag = document.createDocumentFragment();
+
+      state.filteredMovies.forEach((item) => {
+        const posterUrl = resolvePosterUrl(item);
+        const watched = isWatched(item.id);
+        const inProg = isInProgress(item.id) || (!item.isShow && !watched && getPlaybackPercent(item.id) > 0);
+        const fav = isFavorite(item.id);
+        const playPct = !item.isShow && !watched ? getPlaybackPercent(item.id) : 0;
+
+        const card = document.createElement('article');
+        card.setAttribute('data-item-id', item.id);
+        card.className = 'group relative aspect-[2/3] rounded-2xl overflow-hidden bg-cinema-card border border-cinema-border/80 hover:border-cinema-accent/70 shadow-lg hover:shadow-cinema-accent/10 transition-all duration-200 cursor-pointer active:scale-[0.98] animate-fade-in';
+
+        let statusBadgeHtml = '';
+        if (watched) {
+          statusBadgeHtml = `
+            <span class="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/90 text-white shadow-md backdrop-blur-sm">
+              Concluído
+            </span>
+          `;
+        } else if (inProg) {
+          statusBadgeHtml = `
+            <span class="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-amber-500/90 text-black shadow-md backdrop-blur-sm">
+              Em andamento
+            </span>
+          `;
+        }
+
+        const watchBtnClass = watched
+          ? 'bg-emerald-500 border-emerald-400 text-white'
+          : inProg
+            ? 'bg-amber-500 border-amber-400 text-black'
+            : 'bg-black/65 hover:bg-black/85 border-white/20 text-white/85';
+
+        const watchBtnTitle = watched
+          ? 'Desmarcar como concluído'
+          : 'Marcar como concluído';
+
+        card.innerHTML = `
+          ${statusBadgeHtml}
+
+          <button
+            type="button"
+            title="${watchBtnTitle}"
+            class="btn-card-watched absolute top-2 right-2 z-20 w-8 h-8 rounded-full border flex items-center justify-center backdrop-blur-sm shadow-lg transition-all active:scale-90 ${watchBtnClass}"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            title="${fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}"
+            class="btn-card-fav absolute ${statusBadgeHtml ? 'top-10' : 'top-2'} left-2 z-20 w-8 h-8 rounded-full border flex items-center justify-center backdrop-blur-sm shadow-lg transition-all active:scale-90 ${fav ? 'bg-cinema-accent border-white/30 text-white' : 'bg-black/65 hover:bg-black/85 border-white/20 text-white/80'}"
+          >
+            <svg class="w-3.5 h-3.5" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            title="Ver detalhes e trailer"
+            class="btn-card-info absolute ${statusBadgeHtml ? 'top-20' : 'top-12'} left-2 z-20 w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 border border-white/20 text-white/85 flex items-center justify-center backdrop-blur-sm shadow-lg transition-all active:scale-90"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </button>
+
+          <img
+            src="${escapeHtml(posterUrl)}"
+            alt="${escapeHtml(item.title)}"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            class="card-poster-img w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${posterUrl ? '' : 'hidden'}"
+          />
+
+          <div class="card-poster-fallback w-full h-full bg-gradient-to-br ${item.accent || 'from-slate-800 to-black'} p-3.5 flex flex-col justify-between ${posterUrl ? 'hidden' : ''}">
+            <div class="flex items-center justify-between pl-9 pr-9">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/10 text-white/80">
+                ${escapeHtml(item.badge || '')}
+              </span>
+              ${item.year ? `<span class="text-[11px] font-medium text-white/60">${escapeHtml(item.year)}</span>` : ''}
+            </div>
+
+            <div class="my-auto flex flex-col items-center text-center gap-3 px-1">
+              <div class="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white/90 group-hover:bg-cinema-accent group-hover:border-cinema-accent transition-colors">
+                <svg class="w-5 h-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-white leading-snug line-clamp-3">
+                ${escapeHtml(item.title)}
+              </h3>
+            </div>
+
+            <div class="h-1 w-8 rounded-full bg-cinema-accent/70 mx-auto"></div>
+          </div>
+
+          <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/95 via-black/70 to-transparent pointer-events-none ${posterUrl ? '' : 'hidden'}">
+            <h3 class="text-xs sm:text-sm font-semibold text-white leading-tight line-clamp-2">
+              ${escapeHtml(item.title)}
+            </h3>
+            ${item.year ? `<p class="text-[11px] text-gray-300/80 mt-0.5">${escapeHtml(item.year)}</p>` : ''}
+          </div>
+
+          ${playPct > 0 ? `
+            <div class="absolute inset-x-0 bottom-0 h-1.5 bg-black/70 z-20 pointer-events-none">
+              <div class="h-full bg-cinema-accent" style="width:${playPct}%"></div>
+            </div>
+          ` : ''}
+        `;
+
+        const imgEl = card.querySelector('.card-poster-img');
+        const fallbackEl = card.querySelector('.card-poster-fallback');
+        if (imgEl && fallbackEl) {
+          imgEl.addEventListener('error', () => {
+            imgEl.classList.add('hidden');
+            fallbackEl.classList.remove('hidden');
+          });
+        }
+
+        const watchBtn = card.querySelector('.btn-card-watched');
+        watchBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setWatchedState(item.id, !isWatched(item.id));
+          applyFilterAndRender();
+        });
+
+        const favBtn = card.querySelector('.btn-card-fav');
+        favBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleFavorite(item.id);
+          applyFilterAndRender();
+        });
+
+        const infoBtn = card.querySelector('.btn-card-info');
+        infoBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openDetailsModal(item);
+        });
+
+        card.addEventListener('click', () => {
+          if (item.isShow) {
+            openEpisodesModal(item);
+          } else {
+            openPlayer(item);
+          }
+        });
+
+        frag.appendChild(card);
+      });
+
+      el.moviesGrid.appendChild(frag);
+    }
+
+    // =========================================================================
+    // TELA DE EPISÓDIOS (DORAMAS / SÉRIES)
+    // =========================================================================
+
+    function updateEpisodesHeaderPoster(show) {
+      const posterUrl = resolvePosterUrl(show);
+      if (posterUrl) {
+        el.episodesPoster.src = posterUrl;
+        el.episodesPoster.classList.remove('hidden');
+        el.episodesPosterFallback.classList.add('hidden');
+      } else {
+        el.episodesPoster.src = '';
+        el.episodesPoster.classList.add('hidden');
+        el.episodesPosterFallback.classList.remove('hidden');
+      }
+    }
+
+    async function openEpisodesModal(show) {
+      if (!show) return;
+      state.savedCatalogScrollY = window.scrollY || 0;
+      state.currentShow = show;
+      state.currentEpisodes = [];
+      state.isLastSeason = true;
+
+      el.appHeader.classList.add('hidden');
+      el.appMain.classList.add('hidden');
+      el.episodesModal.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      el.episodesTitle.textContent = show.title;
+      el.episodesBadge.textContent = show.badge || (show.category === 'doramas' ? 'Dorama' : 'Série');
+      el.episodesMeta.textContent = 'Carregando...';
+      el.seasonsBar.innerHTML = '';
+      el.seasonsBar.classList.add('hidden');
+      el.episodesList.innerHTML = '';
+      el.episodesEmpty.classList.add('hidden');
+      el.episodesLoading.classList.remove('hidden');
+      el.btnChangePoster.classList.toggle('hidden', state.isDemo || !state.config.tmdbKey);
+
+      updateEpisodesHeaderPoster(show);
+      updateShowWatchedButton();
+
+      if (show.isDemo) {
+        state.currentEpisodes = (show.episodes || []).map((ep) => ({
+          ...ep,
+          isEpisode: true,
+          showId: show.id,
+          showTitle: show.title,
+          isDemo: true
+        }));
+        el.episodesMeta.textContent = `${state.currentEpisodes.length} episódios`;
+        el.episodesLoading.classList.add('hidden');
+        renderEpisodesList(state.currentEpisodes);
+        return;
+      }
+
+      try {
+        const items = await fetchDriveFiles(show.id, state.config.apiKey);
+        const directVideos = items.filter(isVideoFile).sort((a, b) => naturalCompare(a.name, b.name));
+        const seasonFolders = items.filter(isFolderFile).sort((a, b) => naturalCompare(a.name, b.name));
+
+        if (!directVideos.length && seasonFolders.length) {
+          el.seasonsBar.classList.remove('hidden');
+          const loadSeason = async (folder, idx) => {
+            state.isLastSeason = idx === seasonFolders.length - 1;
+            Array.from(el.seasonsBar.children).forEach((btn, i) => {
+              btn.className = i === idx
+                ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-accent text-white shrink-0 transition-all'
+                : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-cinema-card border border-cinema-border text-gray-300 hover:text-white shrink-0 transition-all';
+            });
+
+            el.episodesList.innerHTML = '';
+            el.episodesEmpty.classList.add('hidden');
+            el.episodesLoading.classList.remove('hidden');
+
+            try {
+              const sFiles = await fetchDriveFiles(folder.id, state.config.apiKey);
+              const sSubs = buildSubtitleMap(sFiles);
+              const sVideos = sFiles.filter(isVideoFile).sort((a, b) => naturalCompare(a.name, b.name));
+              state.currentEpisodes = sVideos.map((v) => ({
+                id: v.id,
+                rawName: v.name,
+                title: stripExtension(v.name),
+                mimeType: v.mimeType,
+                subtitleFile: sSubs.get(normalizeLabel(stripExtension(v.name))) || null,
+                isEpisode: true,
+                showId: show.id,
+                showTitle: show.title,
+                isDemo: false
+              }));
+              el.episodesMeta.textContent = `${state.currentEpisodes.length} episódios`;
+              el.episodesLoading.classList.add('hidden');
+              renderEpisodesList(state.currentEpisodes);
+            } catch (err) {
+              el.episodesLoading.classList.add('hidden');
+              el.episodesEmpty.textContent = `Erro ao carregar temporada: ${err.message}`;
+              el.episodesEmpty.classList.remove('hidden');
+            }
+          };
+
+          seasonFolders.forEach((folder, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = folder.name;
+            btn.addEventListener('click', () => loadSeason(folder, idx));
+            el.seasonsBar.appendChild(btn);
+          });
+
+          await loadSeason(seasonFolders[0], 0);
+        } else {
+          state.isLastSeason = true;
+          const directSubs = buildSubtitleMap(items);
+          state.currentEpisodes = directVideos.map((v) => ({
+            id: v.id,
+            rawName: v.name,
+            title: stripExtension(v.name),
+            mimeType: v.mimeType,
+            subtitleFile: directSubs.get(normalizeLabel(stripExtension(v.name))) || null,
+            isEpisode: true,
+            showId: show.id,
+            showTitle: show.title,
+            isDemo: false
+          }));
+          el.episodesMeta.textContent = `${state.currentEpisodes.length} episódios`;
+          el.episodesLoading.classList.add('hidden');
+          renderEpisodesList(state.currentEpisodes);
+        }
+      } catch (err) {
+        el.episodesLoading.classList.add('hidden');
+        el.episodesEmpty.textContent = `Erro ao carregar episódios: ${err.message}`;
+        el.episodesEmpty.classList.remove('hidden');
+      }
+    }
+
+    function renderEpisodesList(episodes) {
+      el.episodesList.innerHTML = '';
+      if (!episodes.length) {
+        el.episodesEmpty.textContent = 'Nenhum episódio de vídeo encontrado dentro desta pasta.';
+        el.episodesEmpty.classList.remove('hidden');
+        return;
+      }
+
+      el.episodesEmpty.classList.add('hidden');
+      const frag = document.createDocumentFragment();
+
+      episodes.forEach((ep, index) => {
+        const watched = isWatched(ep.id);
+        const epPct = !watched ? getPlaybackPercent(ep.id) : 0;
+        const epTime = !watched && state.playback[ep.id] ? formatTime(state.playback[ep.id].currentTime) : '';
+        const row = document.createElement('div');
+        row.className = 'group relative overflow-hidden flex items-center gap-3 p-3 sm:p-3.5 rounded-2xl bg-cinema-card/90 hover:bg-cinema-card border border-cinema-border/80 hover:border-cinema-accent/60 transition-all cursor-pointer active:scale-[0.99]';
+
+        row.innerHTML = `
+          <div class="w-10 h-10 rounded-xl ${watched ? 'bg-emerald-500/15 text-emerald-400' : 'bg-cinema-accent/15 text-cinema-accent'} flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                Episódio ${String(index + 1).padStart(2, '0')}
+              </span>
+              ${watched ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Assistido</span>' : ''}
+              ${epTime ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Parou em ${epTime}</span>` : ''}
+              ${ep.subtitleFile ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">LEG</span>' : ''}
+            </div>
+            <p class="text-sm font-semibold text-white truncate mt-0.5">${escapeHtml(ep.title)}</p>
+          </div>
+          <button
+            type="button"
+            title="${watched ? 'Desmarcar episódio' : 'Marcar episódio como assistido'}"
+            class="btn-ep-watched w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-all active:scale-90 ${watched ? 'bg-emerald-500 border-emerald-400 text-white' : 'bg-white/5 hover:bg-white/15 border-white/10 text-gray-300'}"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+          ${epPct > 0 ? `
+            <div class="absolute inset-x-0 bottom-0 h-1 bg-black/50 pointer-events-none">
+              <div class="h-full bg-cinema-accent" style="width:${epPct}%"></div>
+            </div>
+          ` : ''}
+        `;
+
+        const watchBtn = row.querySelector('.btn-ep-watched');
+        watchBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setWatchedState(ep.id, !isWatched(ep.id));
+          syncShowProgressFromEpisodes();
+          renderEpisodesList(state.currentEpisodes);
+        });
+
+        row.addEventListener('click', () => {
+          openPlayer(ep);
+        });
+
+        frag.appendChild(row);
+      });
+
+      el.episodesList.appendChild(frag);
+    }
+
+    function closeEpisodesModal() {
+      el.episodesModal.classList.add('hidden');
+      el.appHeader.classList.remove('hidden');
+      el.appMain.classList.remove('hidden');
+      state.currentShow = null;
+      state.currentEpisodes = [];
+      applyFilterAndRender();
+      window.scrollTo({ top: state.savedCatalogScrollY || 0, behavior: 'instant' });
+    }
+
+    // =========================================================================
+    // SELETOR MANUAL DE CAPAS (TMDB)
+    // =========================================================================
+
+    async function searchTmdbOptions(query, tmdbKey, mediaType = 'movie') {
+      if (!tmdbKey || !query) return [];
+      const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
+
+      const runSearch = async (lang) => {
+        try {
+          const params = new URLSearchParams({
+            api_key: tmdbKey,
+            query,
+            language: lang,
+            include_adult: 'false'
+          });
+          const res = await fetch(`https://api.themoviedb.org/3/search/${endpoint}?${params.toString()}`);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return (data.results || []).filter((item) => item.poster_path);
+        } catch (_) {
+          return [];
+        }
+      };
+
+      const [pt, en] = await Promise.all([runSearch('pt-BR'), runSearch('en-US')]);
+      const seen = new Set();
+      const merged = [];
+      [...pt, ...en].forEach((item) => {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      });
+      return merged.slice(0, 20);
+    }
+
+    async function openPosterPicker(targetItem) {
+      if (!targetItem) return;
+      state.posterPickerTarget = targetItem;
+      el.posterSearchInput.value = targetItem.title || '';
+      el.posterPickerGrid.innerHTML = '';
+      el.posterPickerStatus.textContent = 'Buscando opções no TMDB...';
+      el.posterPickerModal.classList.remove('hidden');
+
+      await runPosterPickerSearch(targetItem.title || '');
+    }
+
+    async function runPosterPickerSearch(query) {
+      const target = state.posterPickerTarget;
+      if (!target || !state.config.tmdbKey) {
+        el.posterPickerStatus.textContent = 'Configure sua API Key do TMDB em Conectar Drive para pesquisar capas.';
+        return;
+      }
+
+      el.posterPickerStatus.textContent = 'Pesquisando...';
+      el.posterPickerGrid.innerHTML = '';
+
+      const mediaType = target.isShow ? 'tv' : 'movie';
+      const results = await searchTmdbOptions(query.trim(), state.config.tmdbKey, mediaType);
+
+      if (!results.length) {
+        el.posterPickerStatus.textContent = 'Nenhuma capa encontrada. Tente buscar pelo nome original em inglês.';
+        return;
+      }
+
+      el.posterPickerStatus.textContent = `${results.length} opções encontradas — toque na capa desejada:`;
+      const frag = document.createDocumentFragment();
+
+      results.forEach((opt) => {
+        const posterUrl = `https://image.tmdb.org/t/p/w500${opt.poster_path}`;
+        const label = opt.title || opt.name || '';
+        const year = (opt.release_date || opt.first_air_date || '').slice(0, 4);
+        const country = Array.isArray(opt.origin_country) && opt.origin_country.length ? opt.origin_country[0] : '';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'group relative aspect-[2/3] rounded-xl overflow-hidden bg-cinema-bg border border-cinema-border hover:border-cinema-accent transition-all text-left active:scale-95';
+        btn.innerHTML = `
+          <img src="${escapeHtml(posterUrl)}" alt="${escapeHtml(label)}" loading="lazy" class="w-full h-full object-cover" />
+          ${country ? `<span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white">${escapeHtml(country)}</span>` : ''}
+          <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/95 via-black/70 to-transparent">
+            <p class="text-[11px] font-semibold text-white line-clamp-2 leading-tight">${escapeHtml(label)}</p>
+            ${year ? `<p class="text-[10px] text-gray-300">${escapeHtml(year)}</p>` : ''}
+          </div>
+        `;
+
+        btn.addEventListener('click', () => {
+          state.customPosters[target.id] = posterUrl;
+          target.poster = posterUrl;
+          saveCustomPosters();
+          updateCardPosterInDom(target);
+          if (state.currentShow && state.currentShow.id === target.id) {
+            updateEpisodesHeaderPoster(target);
+          }
+          closePosterPicker();
+        });
+
+        frag.appendChild(btn);
+      });
+
+      el.posterPickerGrid.appendChild(frag);
+    }
+
+    function closePosterPicker() {
+      el.posterPickerModal.classList.add('hidden');
+      state.posterPickerTarget = null;
+    }
+
+    // =========================================================================
+    // MODAL DE DETALHES (TMDB SINOPSE, NOTA, GÊNEROS E TRAILER)
+    // =========================================================================
+
+    async function openDetailsModal(item) {
+      if (!item) return;
+      state.detailsTarget = item;
+
+      el.detailsTitle.textContent = item.title;
+      el.detailsBadge.textContent = item.badge || (item.isShow ? 'Série' : 'Filme');
+      el.btnDetailsPlayText.textContent = item.isShow ? 'Ver Episódios' : 'Assistir agora';
+
+      const posterUrl = resolvePosterUrl(item);
+      if (posterUrl) {
+        el.detailsPoster.src = posterUrl;
+        el.detailsPoster.classList.remove('hidden');
+        el.detailsPosterFallback.classList.add('hidden');
+      } else {
+        el.detailsPoster.src = '';
+        el.detailsPoster.classList.add('hidden');
+        el.detailsPosterFallback.classList.remove('hidden');
+      }
+
+      const trailerQuery = encodeURIComponent(`${item.title} ${item.year || ''} trailer legendado`);
+      el.btnDetailsTrailer.href = `https://www.youtube.com/results?search_query=${trailerQuery}`;
+
+      el.detailsMeta.innerHTML = item.year ? `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(item.year)}</span>` : '';
+      el.detailsGenres.innerHTML = '';
+      el.detailsOverview.textContent = state.config.tmdbKey
+        ? 'Buscando sinopse e nota no TMDB...'
+        : 'Adicione sua API Key do TMDB em Conectar Drive para carregar sinopse, nota e gêneros automaticamente.';
+
+      el.detailsModal.classList.remove('hidden');
+
+      if (!state.config.tmdbKey) return;
+
+      try {
+        const endpoint = item.isShow ? 'tv' : 'movie';
+        const params = new URLSearchParams({
+          api_key: state.config.tmdbKey,
+          query: item.title,
+          language: 'pt-BR',
+          include_adult: 'false'
+        });
+        const searchRes = await fetch(`https://api.themoviedb.org/3/search/${endpoint}?${params.toString()}`);
+        if (!searchRes.ok) throw new Error('Falha na busca');
+        const searchData = await searchRes.json();
+        const best = (searchData.results || [])[0];
+        if (!best) {
+          el.detailsOverview.textContent = 'Não encontramos uma sinopse no TMDB para este título.';
+          return;
+        }
+
+        const detailRes = await fetch(`https://api.themoviedb.org/3/${endpoint}/${best.id}?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=pt-BR`);
+        const detail = detailRes.ok ? await detailRes.json() : best;
+
+        const rating = detail.vote_average ? Number(detail.vote_average).toFixed(1) : '';
+        const year = (detail.release_date || detail.first_air_date || item.year || '').slice(0, 4);
+        const runtime = detail.runtime ? `${detail.runtime} min` : (detail.number_of_seasons ? `${detail.number_of_seasons} temp.` : '');
+
+        el.detailsMeta.innerHTML = [
+          rating ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">★ ${rating}</span>` : '',
+          year ? `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(year)}</span>` : '',
+          runtime ? `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(runtime)}</span>` : ''
+        ].filter(Boolean).join('');
+
+        if (Array.isArray(detail.genres) && detail.genres.length) {
+          el.detailsGenres.innerHTML = detail.genres
+            .slice(0, 4)
+            .map((g) => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-white/5 text-gray-300 border border-white/10">${escapeHtml(g.name)}</span>`)
+            .join('');
+        }
+
+        el.detailsOverview.textContent = detail.overview || 'Sinopse indisponível em português no TMDB.';
+      } catch (_) {
+        el.detailsOverview.textContent = 'Não foi possível carregar os detalhes do TMDB agora.';
+      }
+    }
+
+    function closeDetailsModal() {
+      el.detailsModal.classList.add('hidden');
+      state.detailsTarget = null;
+    }
+
+    // =========================================================================
+    // PLAYER (DIRETO HTML5 COMO PRINCIPAL + DRIVE INTERNO COM ESCALA + EXTERNO)
+    // =========================================================================
+
+    function getNextEpisodeForCurrent() {
+      const item = state.currentMovie;
+      if (!item || !item.isEpisode || !state.currentEpisodes.length) return null;
+      const idx = state.currentEpisodes.findIndex((ep) => ep.id === item.id);
+      if (idx === -1 || idx + 1 >= state.currentEpisodes.length) return null;
+      return state.currentEpisodes[idx + 1];
+    }
+
+    function updateNextEpisodeButton() {
+      const nextEp = getNextEpisodeForCurrent();
+      if (nextEp) {
+        el.btnNextEpisode.classList.remove('hidden');
+        el.btnNextEpisode.classList.add('flex');
+      } else {
+        el.btnNextEpisode.classList.add('hidden');
+        el.btnNextEpisode.classList.remove('flex');
+      }
+    }
+
+    function updatePlayerModeButtons() {
+      const isDirect = state.playerMode === 'direct';
+      el.btnModeIframe.className = !isDirect
+        ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors'
+        : 'px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors';
+      el.btnModeDirect.className = isDirect
+        ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors'
+        : 'px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors';
+    }
+    let driveResizeObserver = null;
+
+    function disconnectDriveResizeObserver() {
+      if (driveResizeObserver) {
+        driveResizeObserver.disconnect();
+        driveResizeObserver = null;
+      }
+    }
+
+    function updateScaledDriveIframe() {
+      const scaler = el.playerContainer.querySelector('#drive-iframe-scaler');
+      if (!scaler) return;
+      const rect = el.playerContainer.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      // Garante área lógica de desktop (>= 960x540) com scale <= 1 sempre:
+      // - No PC, evita ampliação dos botões (renderiza em 1:1 nativo)
+      // - No celular (em pé ou deitado), preenche 100% do container sem subir a barra
+      // - Mantém largura de desktop para o botão de Configurações/Qualidade (⚙️) ficar visível
+      const minLogicalW = 960;
+      const minLogicalH = 540;
+      const scale = Math.min(1, rect.width / minLogicalW, rect.height / minLogicalH);
+
+      if (scale >= 0.999) {
+        scaler.style.width = '100%';
+        scaler.style.height = '100%';
+        scaler.style.transform = 'none';
+      } else {
+        const logicalW = Math.round(rect.width / scale);
+        const logicalH = Math.round(rect.height / scale);
+        scaler.style.width = `${logicalW}px`;
+        scaler.style.height = `${logicalH}px`;
+        scaler.style.transform = `scale(${scale})`;
+      }
+    }
+
+    function schedulePlayerHeaderHide() {
+      clearTimeout(playerUiHideTimer);
+      if (!el.playerHeader) return;
+      el.playerHeader.classList.remove('player-ui-hidden');
+      const isMobileLandscape = window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
+      if (isMobileLandscape && !el.playerModal.classList.contains('hidden')) {
+        playerUiHideTimer = setTimeout(() => {
+          el.playerHeader.classList.add('player-ui-hidden');
+        }, 3200);
+      }
+    }
+
+    function renderPlayerContent() {
+      const item = state.currentMovie;
+      if (!item) return;
+
+      disconnectDriveResizeObserver();
+      el.playerContainer.innerHTML = '';
+
+      if (item.isDemo) {
+        el.playerContainer.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br ${item.accent || 'from-indigo-950 via-cinema-bg to-black'}">
+            <div class="w-16 h-16 rounded-2xl bg-cinema-accent/20 border border-cinema-accent/40 flex items-center justify-center text-cinema-accent mb-4">
+              <svg class="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-white">${escapeHtml(item.title)}</h3>
+            <p class="text-sm text-gray-300 mt-2 max-w-md">
+              Este é um título do modo demonstração. Conecte sua pasta do Google Drive para assistir aos seus próprios filmes, doramas e séries.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const driveExternalUrl = `https://drive.google.com/file/d/${item.id}/view`;
+
+      if (state.playerMode === 'direct') {
+        const apiDirectUrl = `https://www.googleapis.com/drive/v3/files/${item.id}?alt=media&key=${encodeURIComponent(state.config.apiKey)}`;
+        const attempts = [
+          apiDirectUrl,
+          `https://drive.usercontent.google.com/download?id=${encodeURIComponent(item.id)}&export=download&confirm=t`,
+          `https://drive.google.com/uc?export=download&id=${encodeURIComponent(item.id)}`
+        ];
+        let attempt = 0;
+        let activeVideo = null;
+
+        const destroyActiveVideo = () => {
+          const old = activeVideo;
+          activeVideo = null;
+          if (!old) return;
+          try {
+            old.pause();
+            old.removeAttribute('src');
+            old.load();
+            old.remove();
+          } catch (_) {}
+        };
+
+        const showDirectError = () => {
+          destroyActiveVideo();
+          el.playerContainer.innerHTML = `
+            <div class="w-full h-full flex flex-col items-center justify-center p-5 sm:p-6 text-center bg-cinema-bg/95 overflow-y-auto">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-3 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-white">Não foi possível reproduzir no Player Direto</h3>
+              <p class="text-xs sm:text-sm text-gray-400 mt-1.5 max-w-md">
+                O navegador não conseguiu carregar este arquivo diretamente. Escolha uma alternativa abaixo:
+              </p>
+              <div class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full max-w-sm">
+                <button id="btn-fallback-iframe" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-cinema-accent hover:opacity-90 text-white text-sm font-semibold transition-all">
+                  Voltar ao Player do Drive
+                </button>
+                <a href="${escapeHtml(driveExternalUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 px-4 py-2.5 rounded-xl bg-cinema-card border border-cinema-border hover:border-gray-500 text-white text-sm font-semibold transition-colors text-center">
+                  Abrir no App do Drive
+                </a>
+              </div>
+            </div>
+          `;
+          const fallbackBtn = el.playerContainer.querySelector('#btn-fallback-iframe');
+          if (fallbackBtn) {
+            fallbackBtn.addEventListener('click', () => {
+              state.playerMode = 'iframe';
+              updatePlayerModeButtons();
+              renderPlayerContent();
+            });
+          }
+        };
+
+        const runAttempt = () => {
+          destroyActiveVideo();
+          const video = document.createElement('video');
+          video.controls = true;
+          video.preload = 'metadata';
+          video.playsInline = true;
+          video.setAttribute('playsinline', '');
+          video.setAttribute('webkit-playsinline', '');
+          video.className = 'w-full h-full bg-black object-contain';
+          activeVideo = video;
+
+          video.addEventListener('canplay', () => {
+            if (activeVideo !== video) return;
+            video.play().catch(() => {});
+          }, { once: true });
+
+          video.addEventListener('error', () => {
+            if (activeVideo !== video || state.currentMovie !== item || state.playerMode !== 'direct') return;
+            attempt += 1;
+            if (attempt < attempts.length) {
+              runAttempt();
+            } else {
+              showDirectError();
+            }
+          });
+
+          el.playerContainer.innerHTML = '';
+          el.playerContainer.appendChild(video);
+          video.src = attempts[attempt];
+        };
+
+        runAttempt();
+      } else {
+        // Player Interno do Drive (padrão) com área lógica mínima de desktop (960x540)
+        const previewUrl = `https://drive.google.com/file/d/${item.id}/preview`;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'w-full h-full relative overflow-hidden bg-black';
+        wrapper.innerHTML = `
+          <div id="drive-iframe-scaler" class="w-full h-full">
+            <iframe
+              src="${escapeHtml(previewUrl)}"
+              class="w-full h-full border-0 bg-black block"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+        `;
+        el.playerContainer.appendChild(wrapper);
+        updateScaledDriveIframe();
+        requestAnimationFrame(updateScaledDriveIframe);
+        setTimeout(updateScaledDriveIframe, 150);
+
+        if (typeof ResizeObserver !== 'undefined') {
+          driveResizeObserver = new ResizeObserver(() => {
+            updateScaledDriveIframe();
+          });
+          driveResizeObserver.observe(el.playerContainer);
+        }
+      }
+    }
+
+    function openPlayer(item) {
+      if (!item) return;
+
+      if (!item.isDemo && state.config.openExternal) {
+        window.open(`https://drive.google.com/file/d/${item.id}/view`, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      state.currentMovie = item;
+      state.playerMode = 'iframe';
+
+      el.playerTitle.textContent = item.isEpisode && item.showTitle
+        ? `${item.showTitle} — ${item.title}`
+        : item.title;
+
+      const isReal = !item.isDemo;
+      el.playerModeSwitch.classList.toggle('hidden', !isReal);
+      el.playerModeSwitch.classList.toggle('flex', isReal);
+
+      el.playerExternalLink.classList.toggle('hidden', !isReal);
+      el.playerExternalLink.classList.toggle('flex', isReal);
+      if (isReal) {
+        el.playerExternalLink.href = `https://drive.google.com/file/d/${item.id}/view`;
+      }
+
+      const canChangeMoviePoster = isReal && !item.isEpisode && !item.isShow && Boolean(state.config.tmdbKey);
+      el.btnPlayerChangePoster.classList.toggle('hidden', !canChangeMoviePoster);
+
+      updatePlayerModeButtons();
+      updatePlayerWatchedButton();
+      updateNextEpisodeButton();
+
+      el.playerModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      renderPlayerContent();
+      schedulePlayerHeaderHide();
+    }
+
+    function closePlayer() {
+      disconnectDriveResizeObserver();
+      el.playerContainer.innerHTML = '';
+      el.playerModal.classList.add('hidden');
+      document.body.style.overflow = '';
+      clearTimeout(playerUiHideTimer);
+
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+
+      state.currentMovie = null;
+
+      if (state.currentShow && !el.episodesModal.classList.contains('hidden')) {
+        renderEpisodesList(state.currentEpisodes);
+        updateShowWatchedButton();
+      } else {
+        applyFilterAndRender();
+      }
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          if (el.playerModal.requestFullscreen) {
+            await el.playerModal.requestFullscreen();
+          } else if (el.playerModal.webkitRequestFullscreen) {
+            el.playerModal.webkitRequestFullscreen();
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        }
+      } catch (_) {}
+      setTimeout(updateScaledDriveIframe, 150);
+    }
+
+    // =========================================================================
+    // MODAL DE CONFIGURAÇÃO
+    // =========================================================================
+
+    function openConfigModal() {
+      el.inputFolder.value = state.config.folderId || '';
+      el.inputDoramasFolder.value = state.config.doramasFolderId || '';
+      el.inputSeriesFolder.value = state.config.seriesFolderId || '';
+      el.inputApiKey.value = state.config.apiKey || '';
+      el.inputTmdbKey.value = state.config.tmdbKey || '';
+      el.inputRemember.checked = state.config.remember !== false;
+      el.inputOpenExternal.checked = Boolean(state.config.openExternal);
+      el.backupStatus.classList.add('hidden');
+      updateThemeButtons();
+      el.configModal.classList.remove('hidden');
+    }
+
+    function closeConfigModal() {
+      el.configModal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // EVENTOS E INICIALIZAÇÃO
+    // =========================================================================
+
+    function bindEvents() {
+      el.btnHome.addEventListener('click', () => {
+        state.searchQuery = '';
+        state.statusFilter = 'all';
+        el.searchInput.value = '';
+        el.btnClearSearch.classList.add('hidden');
+        updateStatusFilterButtons();
+        setActiveCategory('filmes');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      el.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value || '';
+        el.btnClearSearch.classList.toggle('hidden', !state.searchQuery);
+        applyFilterAndRender();
+      });
+
+      el.btnClearSearch.addEventListener('click', () => {
+        state.searchQuery = '';
+        el.searchInput.value = '';
+        el.btnClearSearch.classList.add('hidden');
+        applyFilterAndRender();
+        el.searchInput.focus();
+      });
+
+      el.btnRefresh.addEventListener('click', () => {
+        if (state.isDemo) {
+          loadDemoCatalog();
+        } else {
+          loadDriveCatalog();
+        }
+      });
+
+      el.btnOpenConfig.addEventListener('click', openConfigModal);
+      el.btnBannerConnect.addEventListener('click', openConfigModal);
+      el.btnCloseConfig.addEventListener('click', closeConfigModal);
+      el.configModal.addEventListener('click', (e) => {
+        if (e.target === el.configModal) closeConfigModal();
+      });
+
+      el.btnCloseError.addEventListener('click', hideError);
+
+      // Abas de Categorias
+      [el.tabFilmes, el.tabDoramas, el.tabSeries].forEach((tab) => {
+        tab.addEventListener('click', () => {
+          setActiveCategory(tab.getAttribute('data-category'));
+        });
+      });
+
+      // Filtros de Status
+      el.statusFilters.querySelectorAll('.filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.getAttribute('data-filter') || 'all';
+          updateStatusFilterButtons();
+          applyFilterAndRender();
+        });
+      });
+
+      // Ordenação e Roleta Aleatória
+      el.sortSelect.addEventListener('change', (e) => {
+        state.sortBy = e.target.value || 'az';
+        applyFilterAndRender();
+      });
+
+      el.btnRandom.addEventListener('click', pickRandomItem);
+
+      // Formulário de Configuração
+      el.configForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const folderId = extractFolderId(el.inputFolder.value);
+        const doramasFolderId = extractFolderId(el.inputDoramasFolder.value);
+        const seriesFolderId = extractFolderId(el.inputSeriesFolder.value);
+        const apiKey = (el.inputApiKey.value || '').trim();
+        const tmdbKey = (el.inputTmdbKey.value || '').trim();
+
+        if (!folderId || !apiKey) {
+          showError('Campos obrigatórios', 'Preencha o ID/Link da pasta principal e a API Key do Google.');
+          return;
+        }
+
+        state.config = {
+          folderId,
+          doramasFolderId,
+          seriesFolderId,
+          apiKey,
+          tmdbKey,
+          remember: el.inputRemember.checked,
+          openExternal: el.inputOpenExternal.checked
+        };
+
+        saveConfig();
+        closeConfigModal();
+        loadDriveCatalog();
+      });
+
+      el.btnUseDemo.addEventListener('click', () => {
+        closeConfigModal();
+        loadDemoCatalog();
+      });
+
+      // Temas
+      el.themeSelector.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyTheme(btn.getAttribute('data-theme-choice'));
+        });
+      });
+
+      // Backup e Cache TMDB
+      el.btnExportBackup.addEventListener('click', exportBackupData);
+      el.btnImportBackup.addEventListener('click', () => {
+        el.inputImportFile.value = '';
+        el.inputImportFile.click();
+      });
+      el.inputImportFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importBackupFile(file);
+      });
+      el.btnClearCache.addEventListener('click', () => {
+        state.tmdbCache = {};
+        try {
+          localStorage.removeItem(TMDB_CACHE_KEY);
+        } catch (_) {}
+        showBackupStatus('Cache de capas do TMDB limpo! Atualize o catálogo para recarregar.');
+      });
+
+      // Tela de Episódios
+      el.btnCloseEpisodes.addEventListener('click', closeEpisodesModal);
+      el.btnToggleShowWatched.addEventListener('click', () => {
+        if (!state.currentShow) return;
+        setWatchedState(state.currentShow.id, !isWatched(state.currentShow.id));
+        updateShowWatchedButton();
+        applyFilterAndRender();
+      });
+      el.btnChangePoster.addEventListener('click', () => {
+        if (state.currentShow) openPosterPicker(state.currentShow);
+      });
+
+      // Modal de Trocar Capa
+      el.btnClosePosterPicker.addEventListener('click', closePosterPicker);
+      el.posterPickerModal.addEventListener('click', (e) => {
+        if (e.target === el.posterPickerModal) closePosterPicker();
+      });
+      el.posterSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runPosterPickerSearch(el.posterSearchInput.value || '');
+      });
+      el.btnRemovePoster.addEventListener('click', () => {
+        const target = state.posterPickerTarget;
+        if (!target) return;
+        state.customPosters[target.id] = '__NONE__';
+        target.poster = '';
+        saveCustomPosters();
+        updateCardPosterInDom(target);
+        if (state.currentShow && state.currentShow.id === target.id) {
+          updateEpisodesHeaderPoster(target);
+        }
+        closePosterPicker();
+      });
+
+      // Modal de Detalhes
+      el.btnCloseDetails.addEventListener('click', closeDetailsModal);
+      el.detailsModal.addEventListener('click', (e) => {
+        if (e.target === el.detailsModal) closeDetailsModal();
+      });
+      el.btnDetailsPlay.addEventListener('click', () => {
+        const target = state.detailsTarget;
+        closeDetailsModal();
+        if (!target) return;
+        if (target.isShow) {
+          openEpisodesModal(target);
+        } else {
+          openPlayer(target);
+        }
+      });
+
+      // Modal do Player
+      el.btnClosePlayer.addEventListener('click', closePlayer);
+      el.btnModeDirect.addEventListener('click', () => {
+        if (state.playerMode === 'direct') return;
+        state.playerMode = 'direct';
+        updatePlayerModeButtons();
+        renderPlayerContent();
+      });
+      el.btnModeIframe.addEventListener('click', () => {
+        if (state.playerMode === 'iframe') return;
+        state.playerMode = 'iframe';
+        updatePlayerModeButtons();
+        renderPlayerContent();
+      });
+      el.btnFullscreen.addEventListener('click', toggleFullscreen);
+
+      el.btnPlayerWatched.addEventListener('click', () => {
+        const item = state.currentMovie;
+        if (!item) return;
+        setWatchedState(item.id, !isWatched(item.id));
+        updatePlayerWatchedButton();
+        if (item.isEpisode) {
+          syncShowProgressFromEpisodes();
+          renderEpisodesList(state.currentEpisodes);
+        } else {
+          applyFilterAndRender();
+        }
+      });
+
+      el.btnNextEpisode.addEventListener('click', () => {
+        const current = state.currentMovie;
+        const nextEp = getNextEpisodeForCurrent();
+        if (!nextEp) return;
+        if (current) {
+          setWatchedState(current.id, true);
+          syncShowProgressFromEpisodes();
+          renderEpisodesList(state.currentEpisodes);
+        }
+        openPlayer(nextEp);
+      });
+
+      el.btnPlayerChangePoster.addEventListener('click', () => {
+        if (state.currentMovie) openPosterPicker(state.currentMovie);
+      });
+
+      el.playerStage.addEventListener('pointerdown', schedulePlayerHeaderHide);
+      el.playerHeader.addEventListener('pointerdown', schedulePlayerHeaderHide);
+
+      window.addEventListener('resize', () => {
+        updateScaledDriveIframe();
+        schedulePlayerHeaderHide();
+      });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          updateScaledDriveIframe();
+          schedulePlayerHeaderHide();
+        }, 200);
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          updateScaledDriveIframe();
+          schedulePlayerHeaderHide();
+        });
+      }
+    }
+
+    function init() {
+      loadTheme();
+      loadCustomPosters();
+      loadTmdbCache();
+      loadWatched();
+      loadInProgress();
+      loadFavorites();
+      loadPlayback();
+      bindEvents();
+
+      if (loadSavedConfig()) {
+        loadDriveCatalog();
+      } else {
+        loadDemoCatalog();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
