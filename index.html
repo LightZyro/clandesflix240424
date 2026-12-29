@@ -100,7 +100,7 @@
     }
 
     /* Otimização automática do Player quando o celular está deitado (Modo Paisagem) */
-    @media (orientation: landscape) and (max-height: 560px) {
+    @media (orientation: landscape) and (max-height: 600px) {
       #player-header {
         position: absolute;
         top: 0;
@@ -135,12 +135,12 @@
         border: 0;
       }
 
-      #mobile-player-actions {
-        display: none !important;
+      #player-header.player-ui-hidden ~ #player-stage #btn-show-landscape-bar {
+        display: flex;
       }
     }
 
-    /* Tela cheia limpa (sem scale/rotate CSS sobre o iframe do Drive) */
+    /* Tela cheia limpa */
     #player-modal:fullscreen #player-container,
     #player-modal:-webkit-full-screen #player-container,
     #player-container.player-pseudo-fs {
@@ -154,6 +154,12 @@
       border-radius: 0;
       border: 0;
       z-index: 40;
+    }
+
+    #player-modal:fullscreen #btn-show-landscape-bar,
+    #player-modal:-webkit-full-screen #btn-show-landscape-bar,
+    #player-container.player-pseudo-fs #btn-show-landscape-bar {
+      display: none !important;
     }
   </style>
 </head>
@@ -796,37 +802,36 @@
     </div>
 
     <!-- Área do Vídeo -->
-    <div id="player-stage" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 p-2 sm:p-6 relative">
-      <div id="player-container" class="w-full max-w-6xl sm:max-w-[min(72rem,calc((100dvh-6rem)*16/9))] max-h-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 relative">
-        <div id="player-media-slot" class="w-full h-full relative bg-black">
+    <div id="player-stage" class="flex-1 min-h-0 flex items-center justify-center p-0 pb-[env(safe-area-inset-bottom,0px)] md:p-6 relative">
+      <div id="player-container" class="w-full h-full md:h-auto md:max-w-[min(72rem,calc((100dvh-6rem)*16/9))] md:max-h-full md:aspect-video bg-black md:rounded-2xl overflow-hidden md:border md:border-white/10 relative">
+        <div id="player-media-slot" class="w-full h-full relative bg-black overflow-hidden">
           <!-- Vídeo / Iframe injetado via JS -->
         </div>
+
+        <!-- Botão discreto para reexibir barra superior no modo paisagem -->
+        <button
+          id="btn-show-landscape-bar"
+          type="button"
+          title="Mostrar controles do app"
+          class="hidden absolute top-[max(0.5rem,env(safe-area-inset-top,0px))] left-[max(0.5rem,env(safe-area-inset-left,0px))] z-30 items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/65 hover:bg-black border border-white/15 text-white text-[11px] font-semibold opacity-55 hover:opacity-100 active:opacity-100 transition-opacity"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+          <span>Menu</span>
+        </button>
 
         <!-- Botão flutuante discreto para sair da tela cheia -->
         <button
           id="btn-exit-fs-float"
           type="button"
           title="Sair da tela cheia"
-          class="hidden absolute top-2.5 left-2.5 z-30 items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black border border-white/20 text-white text-xs font-semibold opacity-60 hover:opacity-100 active:opacity-100 transition-opacity"
+          class="hidden absolute top-[max(0.65rem,env(safe-area-inset-top,0px))] left-[max(0.65rem,env(safe-area-inset-left,0px))] z-30 items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black border border-white/20 text-white text-xs font-semibold opacity-60 hover:opacity-100 active:opacity-100 transition-opacity"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
           </svg>
           <span>Sair da tela cheia</span>
-        </button>
-      </div>
-
-      <!-- Ação rápida de Tela Cheia no celular em pé -->
-      <div id="mobile-player-actions" class="sm:hidden flex items-center justify-center gap-2.5 w-full max-w-md pt-1">
-        <button
-          id="btn-mobile-fullscreen"
-          type="button"
-          class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cinema-accent hover:opacity-90 text-white text-xs font-semibold active:scale-95 transition-transform"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-          </svg>
-          <span>Tela cheia</span>
         </button>
       </div>
     </div>
@@ -1062,9 +1067,8 @@
       playerStage: document.getElementById('player-stage'),
       playerContainer: document.getElementById('player-container'),
       playerMediaSlot: document.getElementById('player-media-slot'),
+      btnShowLandscapeBar: document.getElementById('btn-show-landscape-bar'),
       btnExitFsFloat: document.getElementById('btn-exit-fs-float'),
-      mobilePlayerActions: document.getElementById('mobile-player-actions'),
-      btnMobileFullscreen: document.getElementById('btn-mobile-fullscreen'),
 
       toastMsg: document.getElementById('toast-msg')
     };
@@ -2426,26 +2430,45 @@
 
       if (state.isPseudoFs || isNativeFs) {
         el.playerHeader.classList.add('hidden');
-        el.mobilePlayerActions.classList.add('hidden');
         el.btnExitFsFloat.classList.remove('hidden');
         el.btnExitFsFloat.classList.add('flex');
         el.playerContainer.classList.add('player-pseudo-fs');
       } else {
         el.playerHeader.classList.remove('hidden');
-        el.mobilePlayerActions.classList.remove('hidden');
         el.btnExitFsFloat.classList.add('hidden');
         el.btnExitFsFloat.classList.remove('flex');
         el.playerContainer.classList.remove('player-pseudo-fs');
       }
+
+      requestAnimationFrame(fitDriveIframe);
     }
 
-    async function exitAllFullscreen() {
+    // Oculta automaticamente a barra superior do player após alguns segundos no modo paisagem mobile
+    function schedulePlayerHeaderHide() {
+      clearTimeout(playerUiHideTimer);
+      if (!el.playerHeader) return;
+      el.playerHeader.classList.remove('player-ui-hidden');
+
+      const isMobileLandscape = window.matchMedia('(orientation: landscape) and (max-height: 600px)').matches;
+      const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+      if (isMobileLandscape && !state.isPseudoFs && !isNativeFs && !el.playerModal.classList.contains('hidden')) {
+        playerUiHideTimer = setTimeout(() => {
+          if (!el.playerModal.classList.contains('hidden')) {
+            el.playerHeader.classList.add('player-ui-hidden');
+          }
+        }, 3500);
+      }
+    }
+
+    // Sai tanto da tela cheia nativa quanto da pseudo-tela cheia
+    function exitAllFullscreen() {
       state.isPseudoFs = false;
       state.enteredNativeFs = false;
 
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
+          document.exitFullscreen().catch(() => {});
         } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
           document.webkitExitFullscreen();
         }
@@ -2455,53 +2478,63 @@
       } catch (_) {}
 
       applyPlayerFullscreenClasses();
+      schedulePlayerHeaderHide();
     }
 
-    async function toggleFullscreen() {
-      const isAnyFs = Boolean(
-        document.fullscreenElement ||
-        document.webkitFullscreenElement ||
-        state.isPseudoFs
-      );
-
-      if (isAnyFs) {
-        await exitAllFullscreen();
+    // Alterna a tela cheia do player com fallback limpo para WebViews/celulares
+    function toggleFullscreen() {
+      const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isNativeFs || state.isPseudoFs) {
+        exitAllFullscreen();
         return;
       }
 
-      // Entra em tela cheia limpa (100% nativo, sem rotate/scale CSS no iframe)
       state.isPseudoFs = true;
       applyPlayerFullscreenClasses();
 
       try {
-        if (el.playerModal.requestFullscreen) {
-          await el.playerModal.requestFullscreen();
-          state.enteredNativeFs = true;
-        } else if (el.playerModal.webkitRequestFullscreen) {
-          el.playerModal.webkitRequestFullscreen();
-          state.enteredNativeFs = true;
+        const target = el.playerModal;
+        if (target.requestFullscreen) {
+          const promise = target.requestFullscreen();
+          if (promise && typeof promise.catch === 'function') {
+            promise.catch(() => {});
+          }
+        } else if (target.webkitRequestFullscreen) {
+          target.webkitRequestFullscreen();
         }
       } catch (_) {}
-
-      // Tenta orientar para paisagem nativamente quando suportado (ex: Chrome/PWA)
-      try {
-        if (window.innerWidth < 900 && screen.orientation && screen.orientation.lock) {
-          await screen.orientation.lock('landscape');
-        }
-      } catch (_) {}
-
-      applyPlayerFullscreenClasses();
     }
 
-    function schedulePlayerHeaderHide() {
-      clearTimeout(playerUiHideTimer);
-      if (!el.playerHeader) return;
-      el.playerHeader.classList.remove('player-ui-hidden');
-      const isMobileLandscape = window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
-      if (isMobileLandscape && !el.playerModal.classList.contains('hidden')) {
-        playerUiHideTimer = setTimeout(() => {
-          el.playerHeader.classList.add('player-ui-hidden');
-        }, 2800);
+    // Garante altura lógica mínima para o player do Google Drive não quebrar controles no celular deitado
+    function fitDriveIframe() {
+      const iframe = el.playerMediaSlot && el.playerMediaSlot.querySelector('iframe[data-drive-player="true"]');
+      if (!iframe || el.playerModal.classList.contains('hidden')) return;
+
+      const rect = el.playerMediaSlot.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const isLandscape = rect.width > rect.height;
+      const minHeight = isLandscape ? 600 : 520;
+
+      if (rect.height < minHeight) {
+        const scale = rect.height / minHeight;
+        const logicalWidth = Math.ceil(rect.width / scale);
+        iframe.style.position = 'absolute';
+        iframe.style.top = '0';
+        iframe.style.left = '0';
+        iframe.style.width = `${logicalWidth}px`;
+        iframe.style.height = `${minHeight}px`;
+        iframe.style.transform = `scale(${scale})`;
+        iframe.style.transformOrigin = 'top left';
+      } else {
+        // Em pé (retrato) ou PC: 100% nativo sem escala
+        iframe.style.position = 'static';
+        iframe.style.top = '';
+        iframe.style.left = '';
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.transform = 'none';
+        iframe.style.transformOrigin = '';
       }
     }
 
@@ -2621,10 +2654,11 @@
 
         runAttempt();
       } else {
-        // Player Interno do Drive 100% nativo (sem transform/scale/rotate para evitar bugs de controle e lentidão)
+        // Player Interno do Drive (100% nativo em retrato/PC; altura lógica mínima de 600px em paisagem mobile)
         const previewUrl = `https://drive.google.com/file/d/${item.id}/preview`;
         const iframe = document.createElement('iframe');
         iframe.src = previewUrl;
+        iframe.dataset.drivePlayer = 'true';
         iframe.className = 'w-full h-full border-0 bg-black block';
         iframe.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
         iframe.allowFullscreen = true;
@@ -2632,6 +2666,7 @@
         iframe.setAttribute('webkitallowfullscreen', '');
         iframe.setAttribute('mozallowfullscreen', '');
         el.playerMediaSlot.appendChild(iframe);
+        requestAnimationFrame(fitDriveIframe);
       }
     }
 
@@ -3036,8 +3071,8 @@
       });
 
       el.btnFullscreen.addEventListener('click', toggleFullscreen);
-      el.btnMobileFullscreen.addEventListener('click', toggleFullscreen);
       el.btnExitFsFloat.addEventListener('click', exitAllFullscreen);
+      el.btnShowLandscapeBar.addEventListener('click', schedulePlayerHeaderHide);
 
       const handleFullscreenChange = () => {
         const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -3081,12 +3116,16 @@
         if (state.currentMovie) {
           saveActiveSession(false);
           schedulePlayerHeaderHide();
+          fitDriveIframe();
         }
       });
       window.addEventListener('orientationchange', () => {
         if (state.currentMovie) {
           saveActiveSession(true);
-          setTimeout(schedulePlayerHeaderHide, 200);
+          setTimeout(() => {
+            schedulePlayerHeaderHide();
+            fitDriveIframe();
+          }, 180);
         }
       });
     }
