@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR" class="dark" data-theme="rose">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -25,10 +25,9 @@
           colors: {
             cinema: {
               bg: '#0b0b0f',
-              surface: '#12121a',
-              card: '#181824',
-              accent: '#e11d48',
-              accentHover: '#be123c'
+              surface: '#13131d',
+              card: '#14141e',
+              input: '#0d0d14'
             }
           }
         }
@@ -37,6 +36,37 @@
   </script>
 
   <style>
+    :root,
+    :root[data-theme="rose"] {
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --accent-soft: rgba(225, 29, 72, 0.16);
+      --accent-border: rgba(225, 29, 72, 0.65);
+      --accent-text: #fb7185;
+      --logo-grad-from: #f43f5e;
+      --logo-grad-to: #9333ea;
+    }
+
+    :root[data-theme="purple"] {
+      --accent: #9333ea;
+      --accent-hover: #7e22ce;
+      --accent-soft: rgba(147, 51, 234, 0.16);
+      --accent-border: rgba(147, 51, 234, 0.65);
+      --accent-text: #c084fc;
+      --logo-grad-from: #c084fc;
+      --logo-grad-to: #7e22ce;
+    }
+
+    :root[data-theme="blue"] {
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.16);
+      --accent-border: rgba(37, 99, 235, 0.65);
+      --accent-text: #60a5fa;
+      --logo-grad-from: #60a5fa;
+      --logo-grad-to: #1d4ed8;
+    }
+
     * {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
@@ -50,20 +80,45 @@
       overscroll-behavior-y: none;
     }
 
-    /* Scrollbar discreta */
+    ::selection {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Utilitários dinâmicos da cor do tema */
+    .bg-accent { background-color: var(--accent); }
+    .bg-accent-hover:hover { background-color: var(--accent-hover); }
+    .bg-accent-soft { background-color: var(--accent-soft); }
+    .text-accent { color: var(--accent); }
+    .text-accent-light { color: var(--accent-text); }
+    .border-accent { border-color: var(--accent-border); }
+    .focus-border-accent:focus { border-color: var(--accent); }
+    .hover-border-accent:hover { border-color: var(--accent-border); }
+    .theme-checkbox { accent-color: var(--accent); }
+
+    /* Oculta completamente a barra de rolagem horizontal nos filtros */
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Scrollbar discreta no restante da página */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #0b0b0f; }
     ::-webkit-scrollbar-thumb { background: #242432; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #36364a; }
 
-    /* Virtualização nativa para rolagem rápida no celular */
+    /* Virtualização nativa para rolagem ultra-rápida no celular */
     .movie-card {
       content-visibility: auto;
       contain-intrinsic-size: 160px 240px;
       contain: layout style paint;
     }
 
-    /* Libera GPU/RAM do catálogo e garante barra principal oculta enquanto o player estiver aberto */
+    /* Libera GPU/RAM do catálogo enquanto o player estiver aberto */
     body.player-open #app-main,
     body.player-open #app-header {
       display: none !important;
@@ -166,55 +221,61 @@
     }
   </style>
 </head>
-<body class="bg-cinema-bg text-gray-100 min-h-screen flex flex-col selection:bg-cinema-accent selection:text-white">
+<body class="bg-cinema-bg text-gray-100 min-h-screen flex flex-col">
 
   <!-- ===================================================================== -->
-  <!-- CABEÇALHO PRINCIPAL                                                   -->
+  <!-- CABEÇALHO EM LINHA ÚNICA (PC E CELULAR)                               -->
   <!-- ===================================================================== -->
   <header id="app-header" class="sticky top-0 z-30 bg-[#0b0b0f]/95 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Logo ClandesFlix -->
-      <button id="btn-logo-home" type="button" class="flex items-center gap-2.5 group focus:outline-none">
-        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-pink-600 to-purple-700 flex items-center justify-center shadow-md shadow-rose-900/30">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-nowrap items-center gap-2 sm:gap-3">
+      <!-- Logo Compacta -->
+      <button id="btn-logo-home" type="button" class="shrink-0 flex items-center gap-2 focus:outline-none active:scale-95 transition">
+        <span class="w-8 h-8 rounded-full bg-[#1a1324] border border-white/10 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="url(#clandes-logo-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="clandes-logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color: var(--logo-grad-from);" />
+                <stop offset="100%" style="stop-color: var(--logo-grad-to);" />
+              </linearGradient>
+            </defs>
             <path d="M16.5 7.5A6.5 6.5 0 1 0 16.5 16.5"></path>
           </svg>
         </span>
-        <span class="text-xl font-extrabold tracking-tight">
-          <span class="text-white">Clandes</span><span class="text-transparent bg-clip-text bg-gradient-to-r from-rose-500 to-pink-500">Flix</span>
+        <span class="text-base sm:text-lg font-extrabold tracking-tight leading-none">
+          <span class="text-white">Clandes</span><span class="text-accent">Flix</span>
         </span>
       </button>
 
-      <!-- Barra de Busca -->
-      <div class="order-3 sm:order-2 w-full sm:flex-1 sm:max-w-md relative">
-        <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <!-- Barra de Busca Inline -->
+      <div class="flex-1 min-w-0 relative">
+        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
         <input
           id="search-input"
           type="text"
-          placeholder="Buscar filme, dorama ou série..."
+          placeholder="Buscar título"
           autocomplete="off"
-          class="w-full pl-10 pr-9 py-2 text-sm rounded-xl bg-cinema-card border border-white/10 text-white placeholder-gray-400 focus:outline-none focus:border-cinema-accent transition-colors"
+          class="w-full h-9 pl-9 pr-8 text-xs sm:text-sm rounded-full bg-[#12121a] border border-white/10 text-white placeholder-gray-400 focus:outline-none focus-border-accent transition-colors"
         />
         <button
           id="btn-clear-search"
           type="button"
           title="Limpar busca"
-          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg text-gray-400 hover:text-white flex items-center justify-center"
+          class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-gray-400 hover:text-white flex items-center justify-center"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>
         </button>
       </div>
 
-      <!-- Ações do Topo -->
-      <div class="order-2 sm:order-3 flex items-center gap-2">
+      <!-- Ações da Direita -->
+      <div class="shrink-0 flex items-center gap-1.5">
         <button
           id="btn-refresh"
           type="button"
           title="Atualizar catálogo do Drive"
-          class="w-10 h-10 rounded-xl bg-cinema-card border border-white/10 text-gray-300 hover:text-white hover:border-white/25 flex items-center justify-center active:scale-95 transition"
+          class="w-9 h-9 rounded-xl bg-[#14141f] border border-white/10 text-white hover:border-white/25 flex items-center justify-center active:scale-95 transition"
         >
           <svg id="icon-refresh" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
@@ -225,13 +286,13 @@
         <button
           id="btn-open-config"
           type="button"
-          class="px-3.5 h-10 rounded-xl bg-cinema-card border border-white/10 hover:border-cinema-accent/60 text-sm font-semibold text-white flex items-center gap-2 active:scale-95 transition"
+          title="Configurações"
+          class="w-9 h-9 rounded-xl bg-[#14141f] border border-white/10 hover-border-accent text-accent flex items-center justify-center active:scale-95 transition"
         >
-          <svg class="w-4 h-4 text-cinema-accent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          <span id="config-btn-label" class="hidden sm:inline">Conectar Drive</span>
         </button>
       </div>
     </div>
@@ -240,75 +301,132 @@
   <!-- ===================================================================== -->
   <!-- CONTEÚDO PRINCIPAL (CATÁLOGO)                                         -->
   <!-- ===================================================================== -->
-  <main id="app-main" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+  <main id="app-main" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5">
 
     <!-- Aviso Modo Demonstração -->
-    <div id="demo-banner" class="hidden mb-5 p-3.5 rounded-2xl bg-cinema-card border border-rose-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div id="demo-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-cinema-card border border-accent flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div class="text-xs sm:text-sm text-gray-300">
-        <span class="font-bold text-rose-400">Modo Demonstração:</span> Conecte sua pasta pública do Google Drive para assistir aos seus próprios filmes, doramas e séries.
+        <span class="font-bold text-accent-light">Modo Demonstração:</span> Conecte suas pastas públicas do Google Drive para assistir aos seus próprios filmes, doramas e séries.
       </div>
-      <button id="btn-banner-connect" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold transition">
+      <button id="btn-banner-connect" type="button" class="shrink-0 px-3.5 py-2 rounded-full bg-accent bg-accent-hover text-white text-xs font-semibold transition active:scale-95">
         Conectar agora
       </button>
     </div>
 
-    <!-- Abas de Categoria -->
-    <div class="flex items-center justify-center gap-2 sm:gap-3 mb-4">
-      <button data-category="filmes" type="button" class="cat-tab px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-cinema-accent text-white">
+    <!-- Carrossel de Destaques 100% Aleatório (leve e sem backdrop-blur) -->
+    <section id="hero-carousel" class="hidden mb-4 relative rounded-2xl bg-cinema-surface border border-white/10 overflow-hidden select-none">
+      <img id="hero-bg-img" src="" alt="" decoding="async" class="hidden absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none" />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#0b0b0f]/95 via-[#0b0b0f]/80 to-[#0b0b0f]/55 pointer-events-none"></div>
+
+      <!-- Botão discreto Misturar -->
+      <button
+        id="btn-hero-shuffle"
+        type="button"
+        title="Misturar destaques aleatoriamente"
+        class="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 hover-border-accent text-[11px] font-semibold text-gray-200 hover:text-white flex items-center gap-1.5 active:scale-95 transition"
+      >
+        <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <polyline points="16 3 21 3 21 8"></polyline>
+          <line x1="4" y1="20" x2="21" y2="3"></line>
+          <polyline points="21 16 21 21 16 21"></polyline>
+          <line x1="15" y1="15" x2="21" y2="21"></line>
+          <line x1="4" y1="4" x2="9" y2="9"></line>
+        </svg>
+        <span>Misturar</span>
+      </button>
+
+      <div class="relative z-10 p-3.5 sm:p-5 pr-24 sm:pr-28 flex items-center gap-3.5 sm:gap-5">
+        <div id="hero-poster-wrap" class="w-20 sm:w-24 aspect-[2/3] rounded-xl overflow-hidden bg-cinema-card shrink-0 border border-white/10 flex items-center justify-center"></div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span id="hero-badge" class="px-2 py-0.5 rounded-full bg-accent-soft text-accent-light text-[10px] font-bold uppercase tracking-wider">Destaque</span>
+            <span id="hero-year" class="hidden text-xs text-gray-300 font-medium"></span>
+            <span id="hero-rating" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold"></span>
+          </div>
+          <h2 id="hero-title" class="text-sm sm:text-lg font-extrabold text-white leading-snug line-clamp-2 mb-1"></h2>
+          <p id="hero-overview" class="hidden text-xs text-gray-300 leading-relaxed line-clamp-2 mb-2.5"></p>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <button id="btn-hero-play" type="button" class="px-3.5 py-1.5 rounded-full bg-accent bg-accent-hover text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              <span id="btn-hero-play-label">Assistir</span>
+            </button>
+            <button id="btn-hero-details" type="button" class="px-3 py-1.5 rounded-full bg-cinema-card border border-white/15 hover:border-white/30 text-gray-200 hover:text-white text-xs font-semibold active:scale-95 transition">
+              Detalhes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicadores e Setas (setas discretas no desktop) -->
+      <div class="relative z-10 px-3.5 sm:px-5 pb-2.5 flex items-center justify-between">
+        <div id="hero-dots" class="flex items-center gap-1.5 flex-wrap"></div>
+        <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+          <button id="btn-hero-prev" type="button" title="Anterior" class="w-7 h-7 rounded-full bg-black/55 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center active:scale-95">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
+          </button>
+          <button id="btn-hero-next" type="button" title="Próximo" class="w-7 h-7 rounded-full bg-black/55 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center active:scale-95">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abas de Categoria em Pílula -->
+    <div class="flex items-center justify-center gap-2 sm:gap-2.5 mb-3.5">
+      <button data-category="filmes" type="button" class="cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-accent text-white">
         <span>Filmes</span>
         <span id="count-filmes" class="text-[11px] px-2 py-0.5 rounded-full bg-black/25">0</span>
       </button>
-      <button data-category="doramas" type="button" class="cat-tab px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-cinema-card text-gray-300 border border-white/10 hover:text-white">
+      <button data-category="doramas" type="button" class="cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-[#14141e] text-gray-300 border border-white/10 hover:text-white">
         <span>Doramas</span>
         <span id="count-doramas" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10">0</span>
       </button>
-      <button data-category="series" type="button" class="cat-tab px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-cinema-card text-gray-300 border border-white/10 hover:text-white">
+      <button data-category="series" type="button" class="cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-[#14141e] text-gray-300 border border-white/10 hover:text-white">
         <span>Séries</span>
         <span id="count-series" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10">0</span>
       </button>
     </div>
 
-    <!-- Barra de Filtros, Ordenação e Roleta -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-        <button data-filter="all" type="button" class="filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-accent text-white transition">Todos</button>
-        <button data-filter="unwatched" type="button" class="filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-card text-gray-300 border border-white/10 hover:text-white transition">Não assistidos</button>
-        <button data-filter="inprogress" type="button" class="filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-card text-gray-300 border border-white/10 hover:text-white transition">Em andamento</button>
-        <button data-filter="watched" type="button" class="filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-card text-gray-300 border border-white/10 hover:text-white transition">Concluídos</button>
-        <button data-filter="favorites" type="button" class="filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-card text-gray-300 border border-white/10 hover:text-white transition">♥ Favoritos</button>
-      </div>
+    <!-- Barra de Filtros em Pílulas (sem barra de rolagem visível) -->
+    <div class="no-scrollbar flex items-center gap-2 overflow-x-auto mb-3">
+      <button data-filter="all" type="button" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent text-white transition">Todos</button>
+      <button data-filter="unwatched" type="button" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#14141e] text-gray-300 border border-white/10 hover:text-white transition">Não assistidos</button>
+      <button data-filter="inprogress" type="button" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#14141e] text-gray-300 border border-white/10 hover:text-white transition">Em andamento</button>
+      <button data-filter="watched" type="button" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#14141e] text-gray-300 border border-white/10 hover:text-white transition">Concluídos</button>
+      <button data-filter="favorites" type="button" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#14141e] text-gray-300 border border-white/10 hover:text-white transition">♥ Favoritos</button>
+    </div>
 
-      <div class="flex items-center justify-between md:justify-end gap-2">
-        <select
-          id="sort-select"
-          class="px-3 py-1.5 rounded-xl bg-cinema-card border border-white/10 text-xs font-semibold text-gray-200 focus:outline-none focus:border-cinema-accent"
-        >
-          <option value="az">A–Z</option>
-          <option value="za">Z–A</option>
-          <option value="recent">Mais recentes</option>
-          <option value="year">Ano</option>
-        </select>
+    <!-- Linha de Ordenação e Aleatório -->
+    <div class="flex items-center justify-between gap-2.5 mb-4">
+      <select
+        id="sort-select"
+        class="flex-1 sm:flex-none sm:w-44 h-9 px-3 rounded-xl bg-[#14141e] border border-white/10 text-xs font-semibold text-gray-200 focus:outline-none focus-border-accent"
+      >
+        <option value="az">A–Z</option>
+        <option value="za">Z–A</option>
+        <option value="recent">Mais recentes</option>
+        <option value="year">Ano</option>
+      </select>
 
-        <button
-          id="btn-random"
-          type="button"
-          class="px-3 py-1.5 rounded-xl bg-cinema-card border border-white/10 hover:border-cinema-accent/60 text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-1.5 active:scale-95 transition"
-        >
-          <svg class="w-3.5 h-3.5 text-cinema-accent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <polyline points="16 3 21 3 21 8"></polyline>
-            <line x1="4" y1="20" x2="21" y2="3"></line>
-            <polyline points="21 16 21 21 16 21"></polyline>
-            <line x1="15" y1="15" x2="21" y2="21"></line>
-            <line x1="4" y1="4" x2="9" y2="9"></line>
-          </svg>
-          <span>Aleatório</span>
-        </button>
-      </div>
+      <button
+        id="btn-random"
+        type="button"
+        class="shrink-0 h-9 px-3.5 rounded-xl bg-[#14141e] border border-white/10 hover-border-accent text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-1.5 active:scale-95 transition"
+      >
+        <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <polyline points="16 3 21 3 21 8"></polyline>
+          <line x1="4" y1="20" x2="21" y2="3"></line>
+          <polyline points="21 16 21 21 16 21"></polyline>
+          <line x1="15" y1="15" x2="21" y2="21"></line>
+          <line x1="4" y1="4" x2="9" y2="9"></line>
+        </svg>
+        <span>Aleatório</span>
+      </button>
     </div>
 
     <!-- Estado de Carregamento -->
     <div id="catalog-loading" class="hidden py-16 flex flex-col items-center justify-center gap-3 text-gray-400">
-      <div class="w-9 h-9 border-2 border-cinema-accent border-t-transparent rounded-full animate-spin"></div>
+      <div class="w-9 h-9 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
       <p id="catalog-loading-text" class="text-sm font-medium">Carregando catálogo do Google Drive...</p>
     </div>
 
@@ -318,7 +436,7 @@
         <p class="text-sm font-bold text-rose-400 mb-1">Não foi possível carregar o Drive</p>
         <p id="catalog-error-msg" class="text-xs text-gray-400 mb-4"></p>
         <div class="flex items-center justify-center gap-2">
-          <button id="btn-retry-catalog" type="button" class="px-4 py-2 rounded-xl bg-cinema-accent text-white text-xs font-semibold">Tentar novamente</button>
+          <button id="btn-retry-catalog" type="button" class="px-4 py-2 rounded-xl bg-accent text-white text-xs font-semibold">Tentar novamente</button>
           <button id="btn-error-config" type="button" class="px-4 py-2 rounded-xl bg-white/10 text-gray-200 text-xs font-semibold">Configurações</button>
         </div>
       </div>
@@ -330,7 +448,7 @@
       <p id="catalog-empty-sub" class="text-xs text-gray-500">Tente ajustar a busca ou os filtros acima.</p>
     </div>
 
-    <!-- Grade de Filmes / Doramas / Séries -->
+    <!-- Grade de Cards Full-Bleed -->
     <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4"></div>
   </main>
 
@@ -339,7 +457,6 @@
   <!-- ===================================================================== -->
   <section id="episodes-modal" class="hidden fixed inset-0 z-40 bg-cinema-bg overflow-y-auto">
     <div class="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
-      <!-- Topo Episódios -->
       <div class="flex items-center justify-between gap-2 mb-5">
         <button id="btn-close-episodes" type="button" class="px-3.5 py-2 rounded-xl bg-cinema-card border border-white/10 text-sm font-semibold text-white flex items-center gap-2 active:scale-95">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
@@ -360,24 +477,21 @@
         </div>
       </div>
 
-      <!-- Cabeçalho do Dorama / Série -->
       <div class="flex items-start gap-4 mb-5 p-4 rounded-2xl bg-cinema-card border border-white/10">
         <div id="episodes-poster-wrap" class="w-20 sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-[#1e1e2c] shrink-0 flex items-center justify-center"></div>
         <div class="min-w-0 flex-1">
-          <span id="episodes-badge" class="inline-block px-2 py-0.5 rounded-lg bg-cinema-accent/20 text-rose-400 text-[11px] font-bold uppercase tracking-wide mb-1.5">Série</span>
+          <span id="episodes-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-accent-soft text-accent-light text-[11px] font-bold uppercase tracking-wide mb-1.5">Série</span>
           <h2 id="episodes-title" class="text-lg sm:text-2xl font-extrabold text-white leading-tight mb-1"></h2>
           <p id="episodes-meta" class="text-xs sm:text-sm text-gray-400"></p>
           <div id="episodes-seasons" class="hidden flex flex-wrap gap-1.5 mt-3"></div>
         </div>
       </div>
 
-      <!-- Loading Episódios -->
       <div id="episodes-loading" class="hidden py-12 flex flex-col items-center gap-3 text-gray-400">
-        <div class="w-8 h-8 border-2 border-cinema-accent border-t-transparent rounded-full animate-spin"></div>
+        <div class="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
         <p class="text-xs">Buscando episódios...</p>
       </div>
 
-      <!-- Lista de Episódios -->
       <div id="episodes-list" class="space-y-2 pb-10"></div>
     </div>
   </section>
@@ -386,24 +500,32 @@
   <!-- MODAL DO PLAYER DE VÍDEO                                              -->
   <!-- ===================================================================== -->
   <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
-    <!-- Barra Superior do Player (oculta automaticamente em tela cheia) -->
+    <!-- Barra Superior do Player (oculta 100% em tela cheia) -->
     <div id="player-header" class="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 bg-[#0d0d13] border-b border-white/10">
       <div class="min-w-0 flex items-center gap-2 flex-1">
         <h3 id="player-title" class="text-xs sm:text-sm font-bold text-white truncate">Título</h3>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- Próximo Episódio -->
         <button
           id="btn-next-episode"
           type="button"
-          class="hidden px-2.5 h-8 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-[11px] font-bold items-center gap-1 active:scale-95"
+          class="hidden px-2.5 h-8 rounded-xl bg-accent bg-accent-hover text-white text-[11px] font-bold items-center gap-1 active:scale-95"
         >
           <span>Próx.</span>
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
 
-        <!-- Marcar Assistido -->
+        <button
+          id="btn-load-subtitle"
+          type="button"
+          title="Carregar legenda .srt ou .vtt"
+          class="hidden px-2.5 h-8 rounded-xl bg-cinema-card border border-white/15 text-[11px] font-semibold text-gray-200 hover:text-white items-center gap-1 active:scale-95"
+        >
+          <span>CC</span>
+        </button>
+        <input id="input-subtitle-file" type="file" accept=".srt,.vtt,text/vtt" class="hidden" />
+
         <button
           id="btn-player-watched"
           type="button"
@@ -413,7 +535,6 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </button>
 
-        <!-- Trocar Capa (somente filmes com TMDB) -->
         <button
           id="btn-player-poster"
           type="button"
@@ -422,13 +543,11 @@
           Capa
         </button>
 
-        <!-- Alternador Drive / Direto -->
         <div id="player-mode-switch" class="flex items-center p-0.5 rounded-xl bg-cinema-card border border-white/15 text-[11px]">
-          <button id="btn-mode-iframe" type="button" class="px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors">Drive</button>
+          <button id="btn-mode-iframe" type="button" class="px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-accent text-white transition-colors">Drive</button>
           <button id="btn-mode-direct" type="button" class="px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors">Direto</button>
         </div>
 
-        <!-- Girar vídeo no celular (modo deitado sem girar o aparelho) -->
         <button
           id="btn-rotate-player"
           type="button"
@@ -443,7 +562,6 @@
           </svg>
         </button>
 
-        <!-- Tela Cheia -->
         <button
           id="btn-fullscreen"
           type="button"
@@ -458,14 +576,13 @@
           </svg>
         </button>
 
-        <!-- Abrir no App do Drive -->
         <a
           id="btn-open-external"
           href="#"
           target="_blank"
           rel="noopener noreferrer"
           title="Abrir no App do Google Drive"
-          class="px-2 sm:px-2.5 h-8 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-[11px] font-semibold flex items-center gap-1 active:scale-95"
+          class="px-2 sm:px-2.5 h-8 rounded-xl bg-accent bg-accent-hover text-white text-[11px] font-semibold flex items-center gap-1 active:scale-95"
         >
           <span class="hidden sm:inline">Externo</span>
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -475,7 +592,6 @@
           </svg>
         </a>
 
-        <!-- Fechar Player -->
         <button
           id="btn-close-player"
           type="button"
@@ -489,7 +605,6 @@
 
     <!-- Área do Vídeo -->
     <div id="player-stage" class="relative flex-1 min-h-0 flex items-center justify-center bg-black md:p-6">
-      <!-- Botão discreto para mostrar menu no modo paisagem mobile (oculto em tela cheia) -->
       <button
         id="btn-show-landscape-bar"
         type="button"
@@ -498,7 +613,6 @@
         <span>Menu</span>
       </button>
 
-      <!-- Botão discreto para sair da tela cheia -->
       <button
         id="btn-exit-fs-float"
         type="button"
@@ -514,7 +628,6 @@
         <span>Sair</span>
       </button>
 
-      <!-- Contêiner do Vídeo: no celular ocupa 100% da altura livre; no PC fica 16:9 centralizado -->
       <div
         id="player-container"
         class="relative w-full h-full md:h-auto md:max-w-5xl md:max-h-[82vh] md:aspect-video bg-black md:rounded-2xl overflow-hidden md:border md:border-white/10"
@@ -540,7 +653,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL DE TROCAR CAPA (TMDB / URL)                                     -->
+  <!-- MODAL DE TROCAR CAPA (TMDB)                                           -->
   <!-- ===================================================================== -->
   <div id="poster-picker-modal" class="hidden fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-3 sm:p-6">
     <div class="w-full max-w-2xl rounded-2xl bg-cinema-surface border border-white/15 overflow-hidden max-h-[90vh] flex flex-col">
@@ -557,9 +670,9 @@
             id="poster-search-input"
             type="text"
             placeholder="Digite o nome para buscar no TMDB..."
-            class="flex-1 px-3.5 py-2 rounded-xl bg-cinema-card border border-white/10 text-sm text-white focus:outline-none focus:border-cinema-accent"
+            class="flex-1 px-3.5 py-2 rounded-xl bg-cinema-input border border-white/10 text-sm text-white focus:outline-none focus-border-accent"
           />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-bold">Buscar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-accent bg-accent-hover text-white text-xs font-bold">Buscar</button>
         </form>
         <div class="flex items-center justify-between gap-2">
           <button id="btn-reset-poster" type="button" class="text-xs text-gray-400 hover:text-rose-400 font-medium">Restaurar capa automática</button>
@@ -572,109 +685,132 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL DE CONFIGURAÇÕES (CONECTAR GOOGLE DRIVE + BACKUP)               -->
+  <!-- MODAL DE CONFIGURAÇÕES (CONECTAR GOOGLE DRIVE)                        -->
   <!-- ===================================================================== -->
-  <div id="config-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-6">
-    <div class="w-full max-w-lg rounded-2xl bg-cinema-surface border border-white/15 overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between px-4 py-3.5 border-b border-white/10">
-        <h3 class="text-base font-bold text-white">Conectar Google Drive</h3>
-        <button id="btn-close-config" type="button" class="w-8 h-8 rounded-xl bg-cinema-card text-gray-300 hover:text-white flex items-center justify-center">
+  <div id="config-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md rounded-2xl bg-[#13131d] border border-white/10 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-white leading-tight">Conectar Google Drive</h3>
+          <p class="text-xs text-gray-400 mt-0.5">Cole os links ou IDs das suas pastas públicas</p>
+        </div>
+        <button id="btn-close-config" type="button" title="Fechar" class="w-9 h-9 rounded-xl bg-[#0d0d14] border border-white/10 text-gray-300 hover:text-white flex items-center justify-center shrink-0 active:scale-95">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>
         </button>
       </div>
 
-      <form id="config-form" class="p-4 overflow-y-auto space-y-4">
-        <div class="space-y-3">
-          <div>
-            <label for="input-filmes-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta de Filmes</label>
-            <input
-              id="input-filmes-folder-id"
-              type="text"
-              placeholder="https://drive.google.com/drive/folders/..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
-            />
-          </div>
-
-          <div>
-            <label for="input-doramas-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta de Doramas</label>
-            <input
-              id="input-doramas-folder-id"
-              type="text"
-              placeholder="https://drive.google.com/drive/folders/..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
-            />
-          </div>
-
-          <div>
-            <label for="input-series-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta de Séries</label>
-            <input
-              id="input-series-folder-id"
-              type="text"
-              placeholder="https://drive.google.com/drive/folders/..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
-            />
-          </div>
-
-          <p class="text-[11px] text-gray-500">Deixe as pastas como "Qualquer pessoa com o link (Leitor)". Você pode preencher uma, duas ou todas as categorias.</p>
+      <form id="config-form" class="px-5 pb-5 pt-2 overflow-y-auto space-y-3.5">
+        <div>
+          <label for="input-folder-id" class="block text-xs font-semibold text-gray-200 mb-1.5">Pasta Principal / Filmes (Link ou ID do Drive) *</label>
+          <input
+            id="input-folder-id"
+            type="text"
+            placeholder="https://drive.google.com/drive/folders/..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus-border-accent"
+          />
         </div>
 
-        <details class="rounded-xl bg-cinema-card/60 border border-white/10 px-3.5 py-2.5">
-          <summary class="text-xs font-semibold text-gray-300 cursor-pointer select-none">
-            Pasta Principal do Google Drive <span class="text-gray-500 font-normal">(opcional — detecção automática)</span>
-          </summary>
-          <div class="mt-2.5">
-            <label for="input-folder-id" class="sr-only">Link ou ID da Pasta Principal do Google Drive</label>
-            <input
-              id="input-folder-id"
-              type="text"
-              placeholder="https://drive.google.com/drive/folders/..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
-            />
-            <p class="mt-1 text-[11px] text-gray-500">Se algum campo acima ficar em branco, o app detecta automaticamente subpastas chamadas "Filmes", "Doramas" e "Séries" dentro desta pasta.</p>
-          </div>
-        </details>
+        <div>
+          <label for="input-doramas-folder-id" class="block text-xs font-semibold text-gray-200 mb-1.5">Pasta de Doramas <span class="text-gray-500 font-normal">(opcional)</span></label>
+          <input
+            id="input-doramas-folder-id"
+            type="text"
+            placeholder="https://drive.google.com/drive/folders/..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus-border-accent"
+          />
+        </div>
 
         <div>
-          <label for="input-api-key" class="block text-xs font-semibold text-gray-300 mb-1.5">Chave da API do Google Drive (API Key)</label>
+          <label for="input-series-folder-id" class="block text-xs font-semibold text-gray-200 mb-1.5">Pasta de Séries <span class="text-gray-500 font-normal">(opcional)</span></label>
+          <input
+            id="input-series-folder-id"
+            type="text"
+            placeholder="https://drive.google.com/drive/folders/..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus-border-accent"
+          />
+        </div>
+
+        <div>
+          <label for="input-api-key" class="block text-xs font-semibold text-gray-200 mb-1.5">Google Drive API Key *</label>
           <input
             id="input-api-key"
             type="password"
             placeholder="AIzaSy..."
-            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus-border-accent"
           />
         </div>
 
         <div>
-          <label for="input-tmdb-key" class="block text-xs font-semibold text-gray-300 mb-1.5">Chave da API do TMDB <span class="text-gray-500 font-normal">(opcional — capas e sinopses)</span></label>
+          <label for="input-tmdb-key" class="block text-xs font-semibold text-gray-200 mb-1.5">TMDB API Key <span class="text-gray-500 font-normal">(opcional — capas, sinopses e trailers)</span></label>
           <input
             id="input-tmdb-key"
             type="password"
             placeholder="Chave v3 do TMDB"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus-border-accent"
           />
         </div>
 
-        <div class="pt-1 flex items-center gap-2">
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-sm font-bold transition active:scale-95">
-            Salvar e Carregar
-          </button>
-          <button id="btn-clear-cache" type="button" class="px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-xs font-semibold text-gray-300 hover:text-white transition">
-            Limpar cache
-          </button>
+        <!-- Seletor Cor do Tema -->
+        <div class="pt-0.5">
+          <p class="text-xs font-semibold text-gray-200 mb-2">Cor do Tema</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-theme-pick="rose" class="theme-pick-btn py-2 px-2.5 rounded-full bg-[#0d0d14] border border-white/10 text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition active:scale-95">
+              <span class="w-3 h-3 rounded-full bg-[#e11d48] shrink-0"></span>
+              <span>Rosa</span>
+            </button>
+            <button type="button" data-theme-pick="purple" class="theme-pick-btn py-2 px-2.5 rounded-full bg-[#0d0d14] border border-white/10 text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition active:scale-95">
+              <span class="w-3 h-3 rounded-full bg-[#9333ea] shrink-0"></span>
+              <span>Roxo</span>
+            </button>
+            <button type="button" data-theme-pick="blue" class="theme-pick-btn py-2 px-2.5 rounded-full bg-[#0d0d14] border border-white/10 text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition active:scale-95">
+              <span class="w-3 h-3 rounded-full bg-[#2563eb] shrink-0"></span>
+              <span>Azul</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Seção de Backup -->
-        <div class="pt-3 border-t border-white/10">
-          <p class="text-xs font-semibold text-gray-300 mb-2">Backup de Dados (Chaves, Assistidos, Favoritos e Capas)</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-export-backup" type="button" class="py-2 rounded-xl bg-cinema-card border border-white/10 hover:border-white/25 text-xs font-semibold text-gray-200 transition">
-              Exportar Backup
+        <!-- Checkboxes -->
+        <div class="space-y-2.5 pt-1">
+          <label class="flex items-center gap-2.5 text-xs text-gray-200 cursor-pointer select-none">
+            <input id="chk-remember-device" type="checkbox" checked class="theme-checkbox w-4 h-4 rounded border-white/20 bg-[#0d0d14]" />
+            <span>Salvar configurações neste dispositivo</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-gray-200 cursor-pointer select-none">
+            <input id="chk-always-external" type="checkbox" class="theme-checkbox w-4 h-4 rounded border-white/20 bg-[#0d0d14]" />
+            <span>Abrir vídeos sempre direto no App do Google Drive</span>
+          </label>
+        </div>
+
+        <!-- Backup e Cache -->
+        <div class="pt-1">
+          <p class="text-xs font-semibold text-gray-200 mb-2">Backup e Cache</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-export-backup" type="button" class="py-2 rounded-xl bg-[#0d0d14] border border-white/10 hover:border-white/25 text-xs font-semibold text-gray-200 transition active:scale-95">
+              Exportar
             </button>
-            <button id="btn-import-backup" type="button" class="py-2 rounded-xl bg-cinema-card border border-white/10 hover:border-white/25 text-xs font-semibold text-gray-200 transition">
-              Importar Backup
+            <button id="btn-import-backup" type="button" class="py-2 rounded-xl bg-[#0d0d14] border border-white/10 hover:border-white/25 text-xs font-semibold text-gray-200 transition active:scale-95">
+              Importar
+            </button>
+            <button id="btn-clear-cache" type="button" class="py-2 rounded-xl bg-[#0d0d14] border border-white/10 hover:border-amber-400/50 text-xs font-semibold text-[#facc15] transition active:scale-95">
+              Limpar cache
             </button>
             <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
           </div>
+        </div>
+
+        <!-- Modo Demo -->
+        <button id="btn-mode-demo" type="button" class="w-full py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 hover:border-white/25 text-xs font-bold text-gray-200 transition active:scale-95">
+          Modo Demo
+        </button>
+
+        <!-- Rodapé Cancelar / Salvar e Conectar -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-cancel-config" type="button" class="py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 hover:border-white/25 text-sm font-semibold text-gray-200 transition active:scale-95">
+            Cancelar
+          </button>
+          <button type="submit" class="py-2.5 rounded-xl bg-accent bg-accent-hover text-white text-sm font-bold transition active:scale-95">
+            Salvar e Conectar
+          </button>
         </div>
       </form>
     </div>
@@ -711,7 +847,17 @@
     // ESTADO GLOBAL
     // =========================================================================
     const state = {
-      config: { filmesFolderId: '', doramasFolderId: '', seriesFolderId: '', folderId: '', apiKey: '', tmdbKey: '' },
+      config: {
+        folderId: '',
+        doramasFolderId: '',
+        seriesFolderId: '',
+        apiKey: '',
+        tmdbKey: '',
+        theme: 'rose',
+        rememberDevice: true,
+        alwaysExternalDrive: false
+      },
+      draftTheme: 'rose',
       isDemo: true,
       catalog: { filmes: [], doramas: [], series: [] },
       activeCategory: 'filmes',
@@ -722,6 +868,8 @@
       favorites: {},
       customPosters: {},
       tmdbCache: {},
+      heroItems: [],
+      heroIndex: 0,
       currentShow: null,
       currentSeasons: [],
       activeSeasonIndex: 0,
@@ -732,7 +880,8 @@
       isPseudoFs: false,
       isRotatedFs: false,
       enteredNativeFs: false,
-      posterPickerTarget: null
+      posterPickerTarget: null,
+      activeSubtitleUrl: ''
     };
 
     // Referências DOM
@@ -745,9 +894,26 @@
       btnRefresh: document.getElementById('btn-refresh'),
       iconRefresh: document.getElementById('icon-refresh'),
       btnOpenConfig: document.getElementById('btn-open-config'),
-      configBtnLabel: document.getElementById('config-btn-label'),
       demoBanner: document.getElementById('demo-banner'),
       btnBannerConnect: document.getElementById('btn-banner-connect'),
+
+      // Carrossel
+      heroCarousel: document.getElementById('hero-carousel'),
+      heroBgImg: document.getElementById('hero-bg-img'),
+      heroPosterWrap: document.getElementById('hero-poster-wrap'),
+      heroBadge: document.getElementById('hero-badge'),
+      heroYear: document.getElementById('hero-year'),
+      heroRating: document.getElementById('hero-rating'),
+      heroTitle: document.getElementById('hero-title'),
+      heroOverview: document.getElementById('hero-overview'),
+      btnHeroPlay: document.getElementById('btn-hero-play'),
+      btnHeroPlayLabel: document.getElementById('btn-hero-play-label'),
+      btnHeroDetails: document.getElementById('btn-hero-details'),
+      btnHeroShuffle: document.getElementById('btn-hero-shuffle'),
+      heroDots: document.getElementById('hero-dots'),
+      btnHeroPrev: document.getElementById('btn-hero-prev'),
+      btnHeroNext: document.getElementById('btn-hero-next'),
+
       countFilmes: document.getElementById('count-filmes'),
       countDoramas: document.getElementById('count-doramas'),
       countSeries: document.getElementById('count-series'),
@@ -783,6 +949,8 @@
       playerHeader: document.getElementById('player-header'),
       playerTitle: document.getElementById('player-title'),
       btnNextEpisode: document.getElementById('btn-next-episode'),
+      btnLoadSubtitle: document.getElementById('btn-load-subtitle'),
+      inputSubtitleFile: document.getElementById('input-subtitle-file'),
       btnPlayerWatched: document.getElementById('btn-player-watched'),
       btnPlayerPoster: document.getElementById('btn-player-poster'),
       btnModeIframe: document.getElementById('btn-mode-iframe'),
@@ -815,16 +983,19 @@
       // Configurações
       configModal: document.getElementById('config-modal'),
       btnCloseConfig: document.getElementById('btn-close-config'),
+      btnCancelConfig: document.getElementById('btn-cancel-config'),
       configForm: document.getElementById('config-form'),
-      inputFilmesFolderId: document.getElementById('input-filmes-folder-id'),
+      inputFolderId: document.getElementById('input-folder-id'),
       inputDoramasFolderId: document.getElementById('input-doramas-folder-id'),
       inputSeriesFolderId: document.getElementById('input-series-folder-id'),
-      inputFolderId: document.getElementById('input-folder-id'),
       inputApiKey: document.getElementById('input-api-key'),
       inputTmdbKey: document.getElementById('input-tmdb-key'),
+      chkRememberDevice: document.getElementById('chk-remember-device'),
+      chkAlwaysExternal: document.getElementById('chk-always-external'),
       btnClearCache: document.getElementById('btn-clear-cache'),
       btnExportBackup: document.getElementById('btn-export-backup'),
       btnImportBackup: document.getElementById('btn-import-backup'),
+      btnModeDemo: document.getElementById('btn-mode-demo'),
       inputImportFile: document.getElementById('input-import-file'),
 
       // Toast
@@ -836,9 +1007,13 @@
     let toastTimer = null;
     let sessionHeartbeatTimer = null;
     let lastSessionSaveAt = 0;
+    let heroAutoTimer = null;
+    let heroPaused = false;
+    let heroTouchStartX = 0;
+    let heroTouchStartY = 0;
 
     // =========================================================================
-    // UTILITÁRIOS
+    // UTILITÁRIOS E TEMA
     // =========================================================================
 
     function showToast(message, duration = 2600) {
@@ -846,6 +1021,27 @@
       el.toast.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.toast.classList.add('hidden'), duration);
+    }
+
+    function applyTheme(themeName) {
+      const valid = ['rose', 'purple', 'blue'].includes(themeName) ? themeName : 'rose';
+      document.documentElement.setAttribute('data-theme', valid);
+      updateThemePickerButtons(valid);
+    }
+
+    function updateThemePickerButtons(selected) {
+      document.querySelectorAll('.theme-pick-btn').forEach((btn) => {
+        const isSelected = btn.dataset.themePick === selected;
+        if (isSelected) {
+          btn.style.borderColor = 'var(--accent)';
+          btn.style.backgroundColor = 'var(--accent-soft)';
+          btn.classList.add('text-white');
+        } else {
+          btn.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+          btn.style.backgroundColor = '#0d0d14';
+          btn.classList.remove('text-white');
+        }
+      });
     }
 
     function escapeHtml(str = '') {
@@ -866,7 +1062,7 @@
     }
 
     function extractDriveFolderId(input = '') {
-      const trimmed = input.trim();
+      const trimmed = String(input || '').trim();
       if (!trimmed) return '';
       const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
       if (folderMatch) return folderMatch[1];
@@ -934,12 +1130,12 @@
     }
 
     // =========================================================================
-    // PERSISTÊNCIA LOCAL
+    // PERSISTÊNCIA LOCAL E COMPATIBILIDADE
     // =========================================================================
 
-    function safeJsonParse(key, fallback) {
+    function safeJsonParse(storage, key, fallback) {
       try {
-        const raw = localStorage.getItem(key);
+        const raw = storage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
       } catch (_) {
         return fallback;
@@ -952,43 +1148,57 @@
       } catch (_) {}
     }
 
+    function saveConfigStorage(cfg) {
+      try {
+        if (cfg.rememberDevice === false) {
+          sessionStorage.setItem(STORAGE_KEYS.config, JSON.stringify(cfg));
+          localStorage.removeItem(STORAGE_KEYS.config);
+        } else {
+          localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(cfg));
+          sessionStorage.removeItem(STORAGE_KEYS.config);
+        }
+      } catch (_) {}
+    }
+
     function loadPersistedState() {
-      const savedConfig = safeJsonParse(STORAGE_KEYS.config, {});
+      const localCfg = safeJsonParse(localStorage, STORAGE_KEYS.config, null);
+      const sessionCfg = safeJsonParse(sessionStorage, STORAGE_KEYS.config, null);
+      const savedConfig = localCfg || sessionCfg || {};
+
       state.config = {
-        filmesFolderId: savedConfig.filmesFolderId || '',
-        doramasFolderId: savedConfig.doramasFolderId || '',
-        seriesFolderId: savedConfig.seriesFolderId || '',
-        folderId: savedConfig.folderId || '',
-        apiKey: savedConfig.apiKey || '',
-        tmdbKey: savedConfig.tmdbKey || ''
+        folderId: extractDriveFolderId(savedConfig.folderId || savedConfig.filmesFolderId || ''),
+        doramasFolderId: extractDriveFolderId(savedConfig.doramasFolderId || ''),
+        seriesFolderId: extractDriveFolderId(savedConfig.seriesFolderId || ''),
+        apiKey: (savedConfig.apiKey || '').trim(),
+        tmdbKey: (savedConfig.tmdbKey || '').trim(),
+        theme: ['rose', 'purple', 'blue'].includes(savedConfig.theme) ? savedConfig.theme : 'rose',
+        rememberDevice: localCfg ? savedConfig.rememberDevice !== false : !sessionCfg,
+        alwaysExternalDrive: Boolean(savedConfig.alwaysExternalDrive)
       };
-      state.watched = safeJsonParse(STORAGE_KEYS.watched, {});
-      state.favorites = safeJsonParse(STORAGE_KEYS.favorites, {});
-      state.customPosters = safeJsonParse(STORAGE_KEYS.customPosters, {});
-      state.tmdbCache = safeJsonParse(STORAGE_KEYS.tmdbCache, {});
-      updateConfigButtonLabel();
+
+      state.draftTheme = state.config.theme;
+      state.watched = safeJsonParse(localStorage, STORAGE_KEYS.watched, {});
+      state.favorites = safeJsonParse(localStorage, STORAGE_KEYS.favorites, {});
+      state.customPosters = safeJsonParse(localStorage, STORAGE_KEYS.customPosters, {});
+      state.tmdbCache = safeJsonParse(localStorage, STORAGE_KEYS.tmdbCache, {});
+
+      applyTheme(state.config.theme);
     }
 
     function hasDriveCredentials(cfg = state.config) {
       return Boolean(
         cfg &&
         cfg.apiKey &&
-        (cfg.filmesFolderId || cfg.doramasFolderId || cfg.seriesFolderId || cfg.folderId)
+        (cfg.folderId || cfg.doramasFolderId || cfg.seriesFolderId)
       );
     }
 
     function getConfigCacheSignature(cfg = state.config) {
       return [
         cfg.folderId || '',
-        cfg.filmesFolderId || '',
         cfg.doramasFolderId || '',
         cfg.seriesFolderId || ''
       ].join('|');
-    }
-
-    function updateConfigButtonLabel() {
-      const connected = hasDriveCredentials();
-      el.configBtnLabel.textContent = connected ? 'Configurações' : 'Conectar Drive';
     }
 
     function saveActiveSession(force = false) {
@@ -1005,7 +1215,8 @@
               isEpisode: true,
               showId: ep.showId,
               showTitle: ep.showTitle,
-              isDemo: Boolean(ep.isDemo)
+              isDemo: Boolean(ep.isDemo),
+              demoUrl: ep.demoUrl || ''
             }))
           : [];
         const payload = JSON.stringify({
@@ -1064,7 +1275,7 @@
           renderEpisodesList(state.currentEpisodes);
         }
 
-        openPlayer(session.item, { restoreMode: session.playerMode || 'iframe' });
+        openPlayer(session.item, { restoreMode: session.playerMode || 'iframe', bypassExternal: true });
         return true;
       } catch (_) {
         return false;
@@ -1159,9 +1370,7 @@
       el.catalogError.classList.add('hidden');
 
       const cacheSignature = getConfigCacheSignature();
-
-      // Carregamento instantâneo via cache local se disponível
-      const cachedCatalog = safeJsonParse(STORAGE_KEYS.catalogCache, null);
+      const cachedCatalog = safeJsonParse(localStorage, STORAGE_KEYS.catalogCache, null);
       const hasValidCache =
         !forceRefresh &&
         cachedCatalog &&
@@ -1175,6 +1384,7 @@
           if (firstNonEmpty) state.activeCategory = firstNonEmpty;
         }
         updateCategoryCounts();
+        renderHeroCarousel(true);
         renderCatalog();
         el.catalogLoading.classList.add('hidden');
       } else {
@@ -1182,6 +1392,7 @@
         el.catalogLoadingText.textContent = 'Carregando catálogo do Google Drive...';
         el.catalogGrid.innerHTML = '';
         el.catalogEmpty.classList.add('hidden');
+        el.heroCarousel.classList.add('hidden');
       }
 
       el.iconRefresh.classList.add('animate-spin');
@@ -1190,29 +1401,30 @@
         const nextCatalog = { filmes: [], doramas: [], series: [] };
         const tasks = [];
 
-        let filmesTargetId = state.config.filmesFolderId || '';
+        let filmesSubfolderId = '';
         let doramasTargetId = state.config.doramasFolderId || '';
         let seriesTargetId = state.config.seriesFolderId || '';
         let rootFiles = null;
 
-        // Se a Pasta Principal foi informada, usa para detectar automaticamente qualquer categoria que ficou em branco
-        if (state.config.folderId && (!filmesTargetId || !doramasTargetId || !seriesTargetId)) {
+        if (state.config.folderId) {
           rootFiles = await fetchDriveFolderFiles(state.config.folderId);
           rootFiles.forEach((f) => {
             if (f.mimeType !== DRIVE_FOLDER_MIME) return;
             const n = normalizeText(f.name);
-            if (!filmesTargetId && (n === 'filmes' || n === 'filme' || n === 'movies')) filmesTargetId = f.id;
+            if (n === 'filmes' || n === 'filme' || n === 'movies') filmesSubfolderId = f.id;
             else if (!doramasTargetId && (n === 'doramas' || n === 'dorama' || n === 'kdramas')) doramasTargetId = f.id;
             else if (!seriesTargetId && (n === 'series' || n === 'serie' || n === 'tv')) seriesTargetId = f.id;
           });
-        }
 
-        if (filmesTargetId) {
-          tasks.push(
-            fetchDriveFolderFiles(filmesTargetId).then((files) => {
-              nextCatalog.filmes = mapDriveVideosWithPosters(files, 'filmes');
-            })
-          );
+          if (filmesSubfolderId) {
+            tasks.push(
+              fetchDriveFolderFiles(filmesSubfolderId).then((files) => {
+                nextCatalog.filmes = mapDriveVideosWithPosters(files, 'filmes');
+              })
+            );
+          } else {
+            nextCatalog.filmes = mapDriveVideosWithPosters(rootFiles, 'filmes');
+          }
         }
 
         if (doramasTargetId) {
@@ -1239,10 +1451,6 @@
 
         if (tasks.length > 0) {
           await Promise.all(tasks);
-        } else if (rootFiles) {
-          // Pasta principal sem subpastas de categoria: vídeos vão para Filmes e pastas para Séries
-          nextCatalog.filmes = mapDriveVideosWithPosters(rootFiles, 'filmes');
-          nextCatalog.series = mapDriveFoldersAsShows(rootFiles, 'series');
         }
 
         state.catalog = nextCatalog;
@@ -1253,7 +1461,6 @@
           catalog: nextCatalog
         });
 
-        // Se a aba atual estiver vazia, seleciona automaticamente a primeira categoria com conteúdo
         if (!(state.catalog[state.activeCategory] || []).length) {
           const firstNonEmpty = ['filmes', 'doramas', 'series'].find((cat) => (state.catalog[cat] || []).length > 0);
           if (firstNonEmpty) state.activeCategory = firstNonEmpty;
@@ -1261,6 +1468,7 @@
 
         el.catalogLoading.classList.add('hidden');
         updateCategoryCounts();
+        renderHeroCarousel(true);
         renderCatalog();
 
         if (state.config.tmdbKey) {
@@ -1269,7 +1477,7 @@
       } catch (err) {
         el.catalogLoading.classList.add('hidden');
         if (!hasValidCache) {
-          el.catalogErrorMsg.textContent = err.message || 'Verifique o ID da pasta e a API Key.';
+          el.catalogErrorMsg.textContent = err.message || 'Verifique os IDs das pastas e a API Key.';
           el.catalogError.classList.remove('hidden');
         } else {
           showToast('Não foi possível atualizar agora. Exibindo catálogo em cache.');
@@ -1309,7 +1517,7 @@
             isFolder: false,
             isDemo: true,
             demoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
-            posterUrl: 'https://placehold.co/342x513/1b1b29/f43f5e?text=Sintel'
+            posterUrl: 'https://placehold.co/342x513/1b1b29/9333ea?text=Sintel'
           }
         ],
         doramas: [
@@ -1331,22 +1539,190 @@
             category: 'series',
             isFolder: true,
             isDemo: true,
-            posterUrl: 'https://placehold.co/342x513/1b1b29/a855f7?text=Serie+Exemplo'
+            posterUrl: 'https://placehold.co/342x513/1b1b29/2563eb?text=Serie+Exemplo'
           }
         ]
       };
 
       updateCategoryCounts();
+      renderHeroCarousel(true);
       renderCatalog();
     }
 
     // =========================================================================
-    // INTEGRAÇÃO TMDB (CAPAS E METADADOS EM CACHE)
+    // CARROSSEL DE DESTAQUES 100% ALEATÓRIO (FISHER-YATES)
     // =========================================================================
 
-    async function fetchTmdbMetadata(item) {
+    function shuffleArrayFisherYates(list) {
+      const arr = list.slice();
+      for (let i = arr.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function isAnyModalOpen() {
+      return (
+        !el.playerModal.classList.contains('hidden') ||
+        !el.episodesModal.classList.contains('hidden') ||
+        !el.detailsModal.classList.contains('hidden') ||
+        !el.configModal.classList.contains('hidden') ||
+        !el.posterPickerModal.classList.contains('hidden')
+      );
+    }
+
+    function stopHeroAutoAdvance() {
+      clearInterval(heroAutoTimer);
+      heroAutoTimer = null;
+    }
+
+    function startHeroAutoAdvance() {
+      stopHeroAutoAdvance();
+      if (state.heroItems.length <= 1) return;
+      heroAutoTimer = setInterval(() => {
+        if (heroPaused || isAnyModalOpen() || el.heroCarousel.classList.contains('hidden')) return;
+        state.heroIndex = (state.heroIndex + 1) % state.heroItems.length;
+        renderHeroSlide();
+      }, 6000);
+    }
+
+    function buildHeroItems() {
+      const all = [
+        ...(state.catalog.filmes || []),
+        ...(state.catalog.doramas || []),
+        ...(state.catalog.series || [])
+      ];
+      if (!all.length) return [];
+      return shuffleArrayFisherYates(all).slice(0, 10);
+    }
+
+    async function enrichHeroSlidesWithTmdb(items) {
+      if (!state.config.tmdbKey || !items.length) return;
+      const pending = items.filter((it) => !it.isDemo && (!state.tmdbCache[it.id] || (!state.tmdbCache[it.id].notFound && !state.tmdbCache[it.id].backdrop)));
+      if (!pending.length) return;
+
+      const batchSize = 3;
+      for (let i = 0; i < pending.length; i += batchSize) {
+        const chunk = pending.slice(i, i + batchSize);
+        const results = await Promise.all(chunk.map((item) => fetchTmdbMetadata(item, true)));
+        const current = state.heroItems[state.heroIndex];
+        if (current && chunk.some((it, idx) => it.id === current.id && results[idx])) {
+          renderHeroSlide();
+        }
+      }
+    }
+
+    function renderHeroSlide() {
+      if (!state.heroItems.length) {
+        el.heroCarousel.classList.add('hidden');
+        stopHeroAutoAdvance();
+        return;
+      }
+
+      if (state.heroIndex >= state.heroItems.length) state.heroIndex = 0;
+      const item = state.heroItems[state.heroIndex];
+      const poster = getItemPoster(item);
+      const year = getItemYear(item);
+      const meta = state.tmdbCache[item.id];
+      const bgSrc = (meta && meta.backdrop) ? meta.backdrop : poster;
+      const badgeLabel = item.category === 'doramas' ? 'Dorama' : item.category === 'series' ? 'Série' : 'Filme';
+
+      el.heroCarousel.classList.remove('hidden');
+      el.heroBadge.textContent = badgeLabel;
+      el.heroTitle.textContent = item.title;
+      el.btnHeroPlayLabel.textContent = item.isFolder ? 'Ver Episódios' : 'Assistir';
+
+      if (bgSrc) {
+        el.heroBgImg.src = bgSrc;
+        el.heroBgImg.classList.remove('hidden');
+      } else {
+        el.heroBgImg.src = '';
+        el.heroBgImg.classList.add('hidden');
+      }
+
+      if (year) {
+        el.heroYear.textContent = String(year);
+        el.heroYear.classList.remove('hidden');
+      } else {
+        el.heroYear.classList.add('hidden');
+      }
+
+      if (meta && meta.rating) {
+        el.heroRating.textContent = `★ ${meta.rating}`;
+        el.heroRating.classList.remove('hidden');
+      } else {
+        el.heroRating.classList.add('hidden');
+      }
+
+      if (meta && meta.overview) {
+        el.heroOverview.textContent = meta.overview;
+        el.heroOverview.classList.remove('hidden');
+      } else {
+        el.heroOverview.textContent = '';
+        el.heroOverview.classList.add('hidden');
+      }
+
+      if (poster) {
+        el.heroPosterWrap.innerHTML = `<img src="${escapeHtml(poster)}" alt="${escapeHtml(item.title)}" decoding="async" class="w-full h-full object-cover" />`;
+      } else {
+        el.heroPosterWrap.innerHTML = `<span class="text-[11px] text-gray-400 text-center p-2 font-semibold line-clamp-3">${escapeHtml(item.title)}</span>`;
+      }
+
+      el.heroDots.innerHTML = '';
+      state.heroItems.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = `Slide ${idx + 1}`;
+        dot.className = idx === state.heroIndex
+          ? 'h-1.5 w-5 rounded-full bg-accent transition-all'
+          : 'h-1.5 w-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all';
+        dot.addEventListener('click', () => {
+          state.heroIndex = idx;
+          renderHeroSlide();
+          startHeroAutoAdvance();
+        });
+        el.heroDots.appendChild(dot);
+      });
+    }
+
+    function renderHeroCarousel(forceReshuffle = false) {
+      if (state.searchQuery.trim()) {
+        el.heroCarousel.classList.add('hidden');
+        stopHeroAutoAdvance();
+        return;
+      }
+
+      if (forceReshuffle || !state.heroItems.length) {
+        state.heroItems = buildHeroItems();
+        state.heroIndex = 0;
+        if (state.config.tmdbKey && state.heroItems.length) {
+          enrichHeroSlidesWithTmdb(state.heroItems);
+        }
+      }
+
+      if (!state.heroItems.length) {
+        el.heroCarousel.classList.add('hidden');
+        stopHeroAutoAdvance();
+        return;
+      }
+
+      renderHeroSlide();
+      startHeroAutoAdvance();
+    }
+
+    // =========================================================================
+    // INTEGRAÇÃO TMDB (CAPAS, BACKDROPS E METADADOS EM CACHE)
+    // =========================================================================
+
+    async function fetchTmdbMetadata(item, forceBackdropRefresh = false) {
       if (!state.config.tmdbKey || !item || item.isDemo) return null;
-      if (state.tmdbCache[item.id]) return state.tmdbCache[item.id];
+      const existing = state.tmdbCache[item.id];
+      if (existing && (!forceBackdropRefresh || existing.notFound || existing.backdrop)) {
+        return existing;
+      }
 
       const isTv = item.category === 'doramas' || item.category === 'series' || item.isFolder;
       const endpoint = isTv ? 'tv' : 'movie';
@@ -1358,7 +1734,6 @@
         let res = await fetch(url);
         let data = res.ok ? await res.json() : null;
 
-        // Tenta novamente sem filtro de ano se não achar
         if ((!data || !data.results || !data.results.length) && yearParam) {
           url = `https://api.themoviedb.org/3/search/${endpoint}?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=pt-BR&query=${query}`;
           res = await fetch(url);
@@ -1375,6 +1750,7 @@
         const meta = {
           tmdbId: hit.id,
           poster: hit.poster_path ? `https://image.tmdb.org/t/p/w342${hit.poster_path}` : '',
+          backdrop: hit.backdrop_path ? `https://image.tmdb.org/t/p/w780${hit.backdrop_path}` : '',
           overview: hit.overview || '',
           rating: hit.vote_average ? Number(hit.vote_average).toFixed(1) : '',
           year: (hit.release_date || hit.first_air_date || '').slice(0, 4) || (item.year ? String(item.year) : '')
@@ -1394,11 +1770,14 @@
       if (!pending.length) return;
 
       const batchSize = 4;
+      let heroNeedsRefresh = false;
+
       for (let i = 0; i < pending.length; i += batchSize) {
         const chunk = pending.slice(i, i + batchSize);
         const results = await Promise.all(chunk.map((item) => fetchTmdbMetadata(item)));
         results.forEach((meta, idx) => {
           if (meta && meta.poster) {
+            heroNeedsRefresh = true;
             const item = chunk[idx];
             const img = el.catalogGrid.querySelector(`img[data-poster-id="${CSS.escape(item.id)}"]`);
             if (img) {
@@ -1410,10 +1789,12 @@
           }
         });
       }
+
+      if (heroNeedsRefresh) renderHeroSlide();
     }
 
     // =========================================================================
-    // RENDERIZAÇÃO DO CATÁLOGO
+    // RENDERIZAÇÃO DO CATÁLOGO (CARDS FULL-BLEED)
     // =========================================================================
 
     function updateCategoryCounts() {
@@ -1424,8 +1805,8 @@
       document.querySelectorAll('.cat-tab').forEach((btn) => {
         const active = btn.dataset.category === state.activeCategory;
         btn.className = active
-          ? 'cat-tab px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-cinema-accent text-white'
-          : 'cat-tab px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-cinema-card text-gray-300 border border-white/10 hover:text-white';
+          ? 'cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-accent text-white'
+          : 'cat-tab px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 bg-[#14141e] text-gray-300 border border-white/10 hover:text-white';
       });
     }
 
@@ -1433,8 +1814,8 @@
       document.querySelectorAll('.filter-pill').forEach((btn) => {
         const active = btn.dataset.filter === state.activeFilter;
         btn.className = active
-          ? 'filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-accent text-white transition'
-          : 'filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cinema-card text-gray-300 border border-white/10 hover:text-white transition';
+          ? 'filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent text-white transition'
+          : 'filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#14141e] text-gray-300 border border-white/10 hover:text-white transition';
       });
     }
 
@@ -1461,6 +1842,25 @@
       return filtered;
     }
 
+    function toggleItemWatched(item) {
+      if (!item) return;
+      if (state.watched[item.id]) {
+        delete state.watched[item.id];
+        showToast('Desmarcado como concluído');
+      } else {
+        state.watched[item.id] = true;
+        showToast('Marcado como concluído');
+      }
+      saveStorage(STORAGE_KEYS.watched, state.watched);
+      renderCatalog();
+      if (state.currentShow && state.currentShow.id === item.id) {
+        updateShowHeaderButtons();
+      }
+      if (state.currentMovie && state.currentMovie.id === item.id) {
+        updatePlayerWatchedButton();
+      }
+    }
+
     function renderCatalog() {
       updateCategoryCounts();
       updateFilterPills();
@@ -1484,71 +1884,82 @@
         const inProgress = isShowInProgress(item);
         const fav = Boolean(state.favorites[item.id]);
         const year = getItemYear(item);
+        const subMeta = year ? String(year) : (item.isFolder ? 'Episódios' : '');
 
         const card = document.createElement('article');
-        card.className = 'movie-card group relative rounded-2xl bg-cinema-card border border-white/10 overflow-hidden cursor-pointer hover:border-cinema-accent/60 transition-colors flex flex-col';
+        card.className = 'movie-card group relative rounded-2xl overflow-hidden aspect-[2/3] bg-[#151520] border border-white/10 hover-border-accent cursor-pointer transition-colors';
         card.dataset.id = item.id;
 
         card.innerHTML = `
-          <div class="relative aspect-[2/3] w-full bg-[#1a1a26] overflow-hidden">
-            <img
-              data-poster-id="${escapeHtml(item.id)}"
-              src="${poster ? escapeHtml(poster) : ''}"
-              alt="${escapeHtml(item.title)}"
-              loading="lazy"
-              decoding="async"
-              class="w-full h-full object-cover ${poster ? '' : 'hidden'}"
-              onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-            />
-            <div data-poster-fallback class="w-full h-full p-3 flex flex-col items-center justify-center text-center bg-gradient-to-b from-[#1d1d2b] to-[#12121a] ${poster ? 'hidden' : ''}">
-              <svg class="w-8 h-8 text-gray-600 mb-2" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                <polygon points="10 9 15 12 10 15 10 9"></polygon>
-              </svg>
-              <span class="text-xs font-semibold text-gray-300 line-clamp-3">${escapeHtml(item.title)}</span>
-            </div>
-
-            <!-- Badge Assistido / Em andamento -->
-            ${watched
-              ? '<span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Concluído</span>'
-              : inProgress
-                ? '<span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-amber-500 text-black text-[10px] font-bold">Em andamento</span>'
-                : ''
-            }
-
-            <!-- Ações rápidas no card -->
-            <div class="absolute top-2 right-2 flex flex-col gap-1.5">
-              <button
-                type="button"
-                data-action="fav"
-                title="Favoritar"
-                class="w-7 h-7 rounded-lg bg-black/70 border border-white/15 flex items-center justify-center ${fav ? 'text-rose-500' : 'text-gray-200 hover:text-white'}"
-              >
-                <svg class="w-3.5 h-3.5" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
-                </svg>
-              </button>
-              <button
-                type="button"
-                data-action="details"
-                title="Detalhes"
-                class="w-7 h-7 rounded-lg bg-black/70 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-              </button>
-            </div>
+          <!-- Pôster Full-Bleed 100% -->
+          <img
+            data-poster-id="${escapeHtml(item.id)}"
+            src="${poster ? escapeHtml(poster) : ''}"
+            alt="${escapeHtml(item.title)}"
+            loading="lazy"
+            decoding="async"
+            class="absolute inset-0 w-full h-full object-cover ${poster ? '' : 'hidden'}"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <div data-poster-fallback class="absolute inset-0 w-full h-full p-4 flex flex-col items-center justify-center text-center bg-gradient-to-b from-[#1d1d2b] to-[#111119] ${poster ? 'hidden' : ''}">
+            <svg class="w-8 h-8 text-gray-600 mb-2" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <polygon points="10 9 15 12 10 15 10 9"></polygon>
+            </svg>
+            <span class="text-xs font-semibold text-gray-300 line-clamp-3">${escapeHtml(item.title)}</span>
           </div>
 
-          <div class="p-2.5 flex-1 flex flex-col justify-between">
-            <h3 class="text-xs sm:text-sm font-semibold text-gray-100 leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
-            <div class="mt-1 flex items-center justify-between text-[11px] text-gray-400">
-              <span>${year ? escapeHtml(String(year)) : (item.isFolder ? 'Pasta' : 'Filme')}</span>
-              ${item.isFolder ? '<span class="text-rose-400 font-medium">Episódios</span>' : ''}
-            </div>
+          <!-- Canto Superior Esquerdo: Badge + Favoritar + Info -->
+          <div class="absolute top-2.5 left-2.5 z-10 flex flex-col items-start gap-2">
+            ${watched
+              ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold uppercase tracking-wider leading-none">CONCLUÍDO</span>'
+              : inProgress
+                ? '<span class="px-2.5 py-1 rounded-full bg-amber-500 text-black text-[10px] font-extrabold uppercase tracking-wider leading-none">EM ANDAMENTO</span>'
+                : ''
+            }
+            <button
+              type="button"
+              data-action="fav"
+              title="Favoritar"
+              class="w-8 h-8 rounded-full bg-black/65 border border-white/20 flex items-center justify-center active:scale-90 transition ${fav ? 'text-accent' : 'text-white/90 hover:text-white'}"
+            >
+              <svg class="w-4 h-4" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-action="details"
+              title="Detalhes"
+              class="w-8 h-8 rounded-full bg-black/65 border border-white/20 text-white/90 hover:text-white flex items-center justify-center active:scale-90 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Canto Superior Direito: Checkmark direto no card -->
+          <button
+            type="button"
+            data-action="watched"
+            title="${watched ? 'Desmarcar como concluído' : 'Marcar como concluído'}"
+            class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center active:scale-90 transition ${watched
+              ? 'bg-emerald-500 text-white border border-emerald-400'
+              : 'bg-black/65 text-gray-200 border border-white/20 hover:text-white'
+            }"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+
+          <!-- Overlay de Gradiente Escuro na Base -->
+          <div class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-12 px-3 pb-2.5 pointer-events-none">
+            <h3 class="text-xs sm:text-sm font-bold text-white leading-tight line-clamp-2">${escapeHtml(item.title)}</h3>
+            ${subMeta ? `<p class="mt-0.5 text-[11px] text-gray-300/85">${escapeHtml(subMeta)}</p>` : ''}
           </div>
         `;
 
@@ -1558,6 +1969,7 @@
             e.stopPropagation();
             if (actionBtn.dataset.action === 'fav') toggleFavorite(item);
             else if (actionBtn.dataset.action === 'details') openDetailsModal(item);
+            else if (actionBtn.dataset.action === 'watched') toggleItemWatched(item);
             return;
           }
           if (item.isFolder) openEpisodesModal(item);
@@ -1612,7 +2024,7 @@
         : 'px-3 py-2 rounded-xl bg-cinema-card border border-white/10 text-xs font-semibold text-gray-200 flex items-center gap-1.5 active:scale-95';
 
       el.btnShowFav.className = fav
-        ? 'w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-500/50 text-rose-500 flex items-center justify-center active:scale-95'
+        ? 'w-9 h-9 rounded-xl bg-accent-soft border border-accent text-accent flex items-center justify-center active:scale-95'
         : 'w-9 h-9 rounded-xl bg-cinema-card border border-white/10 text-gray-300 flex items-center justify-center active:scale-95';
     }
 
@@ -1709,8 +2121,8 @@
         btn.type = 'button';
         btn.textContent = season.name;
         btn.className = idx === state.activeSeasonIndex
-          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-cinema-accent text-white'
-          : 'px-3 py-1 rounded-lg text-xs font-semibold bg-white/10 text-gray-300 hover:text-white';
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-accent text-white'
+          : 'px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-gray-300 hover:text-white';
         btn.addEventListener('click', () => loadSeasonEpisodes(idx));
         el.episodesSeasons.appendChild(btn);
       });
@@ -1761,11 +2173,11 @@
       episodes.forEach((ep, idx) => {
         const watched = isEpisodeWatched(ep);
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-cinema-card border border-white/10 hover:border-cinema-accent/60 cursor-pointer transition-colors';
+        row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-cinema-card border border-white/10 hover-border-accent cursor-pointer transition-colors';
 
         row.innerHTML = `
           <div class="flex items-center gap-3 min-w-0 flex-1">
-            <span class="w-8 h-8 rounded-lg ${watched ? 'bg-emerald-600/20 text-emerald-400' : 'bg-cinema-accent/20 text-rose-400'} text-xs font-extrabold flex items-center justify-center shrink-0">
+            <span class="w-8 h-8 rounded-lg ${watched ? 'bg-emerald-600/20 text-emerald-400' : 'bg-accent-soft text-accent-light'} text-xs font-extrabold flex items-center justify-center shrink-0">
               ${idx + 1}
             </span>
             <div class="min-w-0">
@@ -1777,7 +2189,7 @@
             type="button"
             data-toggle-ep="${escapeHtml(ep.id)}"
             title="Marcar episódio como assistido"
-            class="w-9 h-9 rounded-xl border ${watched ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-black/30 border-white/10 text-gray-400 hover:text-white'} flex items-center justify-center shrink-0"
+            class="w-9 h-9 rounded-full border ${watched ? 'bg-emerald-500 border-emerald-400 text-white' : 'bg-black/40 border-white/15 text-gray-400 hover:text-white'} flex items-center justify-center shrink-0"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -1825,17 +2237,60 @@
     }
 
     // =========================================================================
+    // LEGENDAS LOCAIS (.SRT -> .VTT)
+    // =========================================================================
+
+    function srtToVtt(srtText) {
+      const normalized = String(srtText || '').replace(/\r+/g, '').trim();
+      const body = normalized.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+      return body.startsWith('WEBVTT') ? body : `WEBVTT\n\n${body}`;
+    }
+
+    function attachSubtitleToVideo(vttText) {
+      const video = el.playerMediaSlot.querySelector('video');
+      if (!video) {
+        showToast('Mude para o player Direto para usar legendas locais.');
+        return;
+      }
+      if (state.activeSubtitleUrl) {
+        URL.revokeObjectURL(state.activeSubtitleUrl);
+      }
+      video.querySelectorAll('track').forEach((t) => t.remove());
+
+      const blob = new Blob([vttText], { type: 'text/vtt' });
+      const url = URL.createObjectURL(blob);
+      state.activeSubtitleUrl = url;
+
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = 'Legenda Local';
+      track.srclang = 'pt';
+      track.src = url;
+      track.default = true;
+      video.appendChild(track);
+
+      if (video.textTracks && video.textTracks[0]) {
+        video.textTracks[0].mode = 'showing';
+      }
+      showToast('Legenda carregada!');
+    }
+
+    // =========================================================================
     // PLAYER DE VÍDEO (DRIVE PADRÃO + DIRETO ALTERNATIVO + TELA CHEIA LIMPA)
     // =========================================================================
 
     function updatePlayerModeButtons() {
       const isIframe = state.playerMode === 'iframe';
       el.btnModeIframe.className = isIframe
-        ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors'
+        ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-accent text-white transition-colors'
         : 'px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors';
       el.btnModeDirect.className = !isIframe
-        ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-cinema-accent text-white transition-colors'
+        ? 'px-2 sm:px-2.5 py-1 rounded-lg font-semibold bg-accent text-white transition-colors'
         : 'px-2 sm:px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white transition-colors';
+
+      const showSubBtn = !isIframe || Boolean(state.currentMovie && state.currentMovie.isDemo);
+      el.btnLoadSubtitle.classList.toggle('hidden', !showSubBtn);
+      el.btnLoadSubtitle.classList.toggle('flex', showSubBtn);
     }
 
     function updatePlayerWatchedButton() {
@@ -1867,7 +2322,6 @@
       const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       const inFullscreen = Boolean(state.isRotatedFs || state.isPseudoFs || isNativeFs);
 
-      // Garante ocultação absoluta da barra superior (#player-header) em tela cheia
       el.playerModal.classList.toggle('is-fullscreen', inFullscreen);
       if (inFullscreen) {
         el.playerHeader.classList.add('hidden');
@@ -1990,7 +2444,6 @@
       requestNativeFullscreenSafe();
     }
 
-    // Garante altura lógica mínima no modo paisagem para os controles do Google Drive não quebrarem
     function fitDriveIframe() {
       const iframe = el.playerMediaSlot && el.playerMediaSlot.querySelector('iframe[data-drive-player="true"]');
       if (!iframe || el.playerModal.classList.contains('hidden')) return;
@@ -2030,7 +2483,6 @@
       el.playerMediaSlot.innerHTML = '';
       updatePlayerModeButtons();
 
-      // Modo Demonstração (vídeo MP4 de teste)
       if (item.isDemo && item.demoUrl) {
         const video = document.createElement('video');
         video.className = 'w-full h-full bg-black';
@@ -2045,7 +2497,6 @@
       const drivePreviewUrl = `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/preview`;
       const driveExternalUrl = `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/view`;
 
-      // 1. Player do Google Drive (Padrão)
       if (state.playerMode === 'iframe') {
         const iframe = document.createElement('iframe');
         iframe.dataset.drivePlayer = 'true';
@@ -2060,7 +2511,6 @@
         return;
       }
 
-      // 2. Player Direto HTML5 (Alternativo com fallback automático)
       const routes = [
         `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}?alt=media&key=${encodeURIComponent(state.config.apiKey)}`,
         `https://drive.usercontent.google.com/download?id=${encodeURIComponent(item.id)}&export=download&confirm=t`,
@@ -2080,9 +2530,9 @@
               </svg>
             </div>
             <h4 class="text-sm sm:text-base font-bold text-white mb-1.5">Não foi possível reproduzir no Player Direto</h4>
-            <p class="text-xs text-gray-400 mb-5">Arquivos grandes ou formatos/codecs como MKV e HEVC podem ser bloqueados pelo navegador. Escolha uma alternativa abaixo:</p>
+            <p class="text-xs text-gray-400 mb-5">Arquivos grandes ou codecs como MKV/HEVC podem ser bloqueados pelo navegador. Escolha uma alternativa abaixo:</p>
             <div class="flex flex-wrap items-center justify-center gap-2.5">
-              <button id="btn-fallback-drive" type="button" class="px-4 py-2.5 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-bold">
+              <button id="btn-fallback-drive" type="button" class="px-4 py-2.5 rounded-xl bg-accent bg-accent-hover text-white text-xs font-bold">
                 Usar Player do Drive
               </button>
               <a href="${escapeHtml(driveExternalUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-cinema-card border border-white/15 text-gray-200 hover:text-white text-xs font-bold">
@@ -2131,6 +2581,12 @@
     }
 
     function openPlayer(item, options = {}) {
+      if (state.config.alwaysExternalDrive && !options.bypassExternal && !item.isDemo) {
+        const externalUrl = `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/view`;
+        window.open(externalUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
       state.currentMovie = item;
       state.playerMode = options.restoreMode || 'iframe';
       state.isPseudoFs = false;
@@ -2170,6 +2626,11 @@
       state.isPseudoFs = false;
       state.isRotatedFs = false;
       state.enteredNativeFs = false;
+
+      if (state.activeSubtitleUrl) {
+        URL.revokeObjectURL(state.activeSubtitleUrl);
+        state.activeSubtitleUrl = '';
+      }
 
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
@@ -2227,9 +2688,9 @@
           <div class="flex-1 min-w-0 space-y-2">
             <h4 class="text-base font-extrabold text-white leading-snug">${escapeHtml(item.title)}</h4>
             <div class="flex flex-wrap items-center gap-2 text-xs text-gray-400">
-              ${year ? `<span class="px-2 py-0.5 rounded-lg bg-white/10 text-gray-200">${escapeHtml(String(year))}</span>` : ''}
-              ${meta && meta.rating ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold">★ ${escapeHtml(meta.rating)}</span>` : ''}
-              ${watched ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-600/25 text-emerald-400 font-semibold">Concluído</span>' : ''}
+              ${year ? `<span class="px-2 py-0.5 rounded-full bg-white/10 text-gray-200">${escapeHtml(String(year))}</span>` : ''}
+              ${meta && meta.rating ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">★ ${escapeHtml(meta.rating)}</span>` : ''}
+              ${watched ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-400 font-semibold">Concluído</span>' : ''}
             </div>
             <p class="text-xs text-gray-300 leading-relaxed">
               ${meta && meta.overview ? escapeHtml(meta.overview) : 'Nenhuma sinopse disponível. Adicione uma chave gratuita do TMDB nas configurações para carregar sinopses e notas.'}
@@ -2238,13 +2699,13 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2 pt-2">
-          <button id="btn-details-play" type="button" class="col-span-2 py-2.5 rounded-xl bg-cinema-accent hover:bg-cinema-accentHover text-white text-sm font-bold">
+          <button id="btn-details-play" type="button" class="col-span-2 py-2.5 rounded-xl bg-accent bg-accent-hover text-white text-sm font-bold">
             ${item.isFolder ? 'Ver Episódios' : 'Assistir Agora'}
           </button>
           <a href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer" class="py-2 rounded-xl bg-cinema-card border border-white/10 text-center text-xs font-semibold text-gray-200 hover:text-white">
             Ver Trailer
           </a>
-          <button id="btn-details-fav" type="button" class="py-2 rounded-xl bg-cinema-card border border-white/10 text-xs font-semibold ${fav ? 'text-rose-400' : 'text-gray-200'}">
+          <button id="btn-details-fav" type="button" class="py-2 rounded-xl bg-cinema-card border border-white/10 text-xs font-semibold ${fav ? 'text-accent-light' : 'text-gray-200'}">
             ${fav ? '♥ Favorito' : '♡ Favoritar'}
           </button>
           ${!item.isDemo && state.config.tmdbKey
@@ -2321,7 +2782,7 @@
           const posterUrl = `https://image.tmdb.org/t/p/w342${hit.poster_path}`;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'group rounded-xl overflow-hidden bg-cinema-card border border-white/10 hover:border-cinema-accent text-left';
+          btn.className = 'group rounded-xl overflow-hidden bg-cinema-card border border-white/10 hover-border-accent text-left';
           btn.innerHTML = `
             <img src="${escapeHtml(posterUrl)}" alt="" loading="lazy" class="w-full aspect-[2/3] object-cover" />
             <div class="p-1.5 text-[10px] text-gray-300 truncate">${escapeHtml(hit.title || hit.name || '')}</div>
@@ -2333,6 +2794,7 @@
             if (state.currentShow && state.currentShow.id === state.posterPickerTarget.id) {
               updateEpisodesHeaderPoster(state.currentShow);
             }
+            renderHeroSlide();
             renderCatalog();
             showToast('Capa atualizada!');
             closePosterPicker();
@@ -2350,16 +2812,24 @@
     // =========================================================================
 
     function openConfigModal() {
-      el.inputFilmesFolderId.value = state.config.filmesFolderId || '';
+      el.inputFolderId.value = state.config.folderId || '';
       el.inputDoramasFolderId.value = state.config.doramasFolderId || '';
       el.inputSeriesFolderId.value = state.config.seriesFolderId || '';
-      el.inputFolderId.value = state.config.folderId || '';
       el.inputApiKey.value = state.config.apiKey || '';
       el.inputTmdbKey.value = state.config.tmdbKey || '';
+      el.chkRememberDevice.checked = state.config.rememberDevice !== false;
+      el.chkAlwaysExternal.checked = Boolean(state.config.alwaysExternalDrive);
+
+      state.draftTheme = state.config.theme || 'rose';
+      applyTheme(state.draftTheme);
+
       el.configModal.classList.remove('hidden');
     }
 
-    function closeConfigModal() {
+    function closeConfigModal(revertTheme = true) {
+      if (revertTheme) {
+        applyTheme(state.config.theme || 'rose');
+      }
       el.configModal.classList.add('hidden');
     }
 
@@ -2367,7 +2837,15 @@
       const payload = {
         version: 2,
         exportedAt: new Date().toISOString(),
-        config: state.config,
+        config: {
+          folderId: state.config.folderId,
+          doramasFolderId: state.config.doramasFolderId,
+          seriesFolderId: state.config.seriesFolderId,
+          apiKey: state.config.apiKey,
+          tmdbKey: state.config.tmdbKey,
+          theme: state.config.theme,
+          alwaysExternalDrive: state.config.alwaysExternalDrive
+        },
         watched: state.watched,
         favorites: state.favorites,
         customPosters: state.customPosters
@@ -2392,14 +2870,17 @@
           const data = JSON.parse(String(reader.result || '{}'));
           if (data.config) {
             state.config = {
-              filmesFolderId: extractDriveFolderId(data.config.filmesFolderId || data.config.moviesFolderId || data.config.filmesId || ''),
+              folderId: extractDriveFolderId(data.config.folderId || data.config.filmesFolderId || data.config.moviesFolderId || ''),
               doramasFolderId: extractDriveFolderId(data.config.doramasFolderId || data.config.doramasId || ''),
               seriesFolderId: extractDriveFolderId(data.config.seriesFolderId || data.config.seriesId || ''),
-              folderId: extractDriveFolderId(data.config.folderId || ''),
               apiKey: (data.config.apiKey || '').trim(),
-              tmdbKey: (data.config.tmdbKey || '').trim()
+              tmdbKey: (data.config.tmdbKey || '').trim(),
+              theme: ['rose', 'purple', 'blue'].includes(data.config.theme) ? data.config.theme : state.config.theme,
+              rememberDevice: el.chkRememberDevice.checked,
+              alwaysExternalDrive: Boolean(data.config.alwaysExternalDrive)
             };
-            saveStorage(STORAGE_KEYS.config, state.config);
+            saveConfigStorage(state.config);
+            applyTheme(state.config.theme);
           }
           if (data.watched) {
             state.watched = data.watched;
@@ -2414,13 +2895,13 @@
             saveStorage(STORAGE_KEYS.customPosters, state.customPosters);
           }
 
-          updateConfigButtonLabel();
-          closeConfigModal();
+          closeConfigModal(false);
           showToast('Backup importado com sucesso!');
 
           if (hasDriveCredentials()) {
             loadDriveCatalog(true);
           } else {
+            renderHeroCarousel(true);
             renderCatalog();
           }
         } catch (_) {
@@ -2446,6 +2927,7 @@
         clearTimeout(searchDebounceTimer);
         searchDebounceTimer = setTimeout(() => {
           state.searchQuery = val;
+          renderHeroCarousel(false);
           renderCatalog();
         }, 180);
       });
@@ -2454,8 +2936,61 @@
         el.searchInput.value = '';
         el.btnClearSearch.classList.add('hidden');
         state.searchQuery = '';
+        renderHeroCarousel(false);
         renderCatalog();
       });
+
+      // Carrossel (navegação, misturar, pausa no hover e swipe no celular)
+      el.btnHeroPrev.addEventListener('click', () => {
+        if (!state.heroItems.length) return;
+        state.heroIndex = (state.heroIndex - 1 + state.heroItems.length) % state.heroItems.length;
+        renderHeroSlide();
+        startHeroAutoAdvance();
+      });
+      el.btnHeroNext.addEventListener('click', () => {
+        if (!state.heroItems.length) return;
+        state.heroIndex = (state.heroIndex + 1) % state.heroItems.length;
+        renderHeroSlide();
+        startHeroAutoAdvance();
+      });
+      el.btnHeroShuffle.addEventListener('click', () => {
+        renderHeroCarousel(true);
+        showToast('Nova seleção aleatória!');
+      });
+      el.btnHeroPlay.addEventListener('click', () => {
+        const item = state.heroItems[state.heroIndex];
+        if (!item) return;
+        if (item.isFolder) openEpisodesModal(item);
+        else openPlayer(item);
+      });
+      el.btnHeroDetails.addEventListener('click', () => {
+        const item = state.heroItems[state.heroIndex];
+        if (item) openDetailsModal(item);
+      });
+
+      el.heroCarousel.addEventListener('mouseenter', () => { heroPaused = true; });
+      el.heroCarousel.addEventListener('mouseleave', () => { heroPaused = false; });
+      el.heroCarousel.addEventListener('touchstart', (e) => {
+        heroPaused = true;
+        const touch = e.touches && e.touches[0];
+        if (touch) {
+          heroTouchStartX = touch.clientX;
+          heroTouchStartY = touch.clientY;
+        }
+      }, { passive: true });
+      el.heroCarousel.addEventListener('touchend', (e) => {
+        heroPaused = false;
+        const touch = e.changedTouches && e.changedTouches[0];
+        if (!touch || state.heroItems.length <= 1) return;
+        const dx = touch.clientX - heroTouchStartX;
+        const dy = touch.clientY - heroTouchStartY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) state.heroIndex = (state.heroIndex + 1) % state.heroItems.length;
+          else state.heroIndex = (state.heroIndex - 1 + state.heroItems.length) % state.heroItems.length;
+          renderHeroSlide();
+          startHeroAutoAdvance();
+        }
+      }, { passive: true });
 
       // Categorias
       document.querySelectorAll('.cat-tab').forEach((btn) => {
@@ -2503,29 +3038,60 @@
       el.btnBannerConnect.addEventListener('click', openConfigModal);
       el.btnErrorConfig.addEventListener('click', openConfigModal);
       el.btnRetryCatalog.addEventListener('click', () => loadDriveCatalog(true));
-      el.btnCloseConfig.addEventListener('click', closeConfigModal);
+      el.btnCloseConfig.addEventListener('click', () => closeConfigModal(true));
+      el.btnCancelConfig.addEventListener('click', () => closeConfigModal(true));
+
+      el.configModal.addEventListener('click', (e) => {
+        if (e.target === el.configModal) closeConfigModal(true);
+      });
+
+      document.querySelectorAll('.theme-pick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.draftTheme = btn.dataset.themePick;
+          applyTheme(state.draftTheme);
+        });
+      });
 
       el.configForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const filmesFolderId = extractDriveFolderId(el.inputFilmesFolderId.value);
+        const folderId = extractDriveFolderId(el.inputFolderId.value);
         const doramasFolderId = extractDriveFolderId(el.inputDoramasFolderId.value);
         const seriesFolderId = extractDriveFolderId(el.inputSeriesFolderId.value);
-        const folderId = extractDriveFolderId(el.inputFolderId.value);
         const apiKey = el.inputApiKey.value.trim();
         const tmdbKey = el.inputTmdbKey.value.trim();
+        const rememberDevice = el.chkRememberDevice.checked;
+        const alwaysExternalDrive = el.chkAlwaysExternal.checked;
+        const theme = state.draftTheme || state.config.theme || 'rose';
 
-        const nextConfig = { filmesFolderId, doramasFolderId, seriesFolderId, folderId, apiKey, tmdbKey };
+        const nextConfig = {
+          folderId,
+          doramasFolderId,
+          seriesFolderId,
+          apiKey,
+          tmdbKey,
+          theme,
+          rememberDevice,
+          alwaysExternalDrive
+        };
 
         if (!hasDriveCredentials(nextConfig)) {
-          showToast('Preencha a API Key e pelo menos uma pasta (Filmes, Doramas, Séries ou Principal).');
+          showToast('Preencha a Pasta Principal / Filmes (ou outra pasta) e a Google Drive API Key.');
           return;
         }
 
         state.config = nextConfig;
-        saveStorage(STORAGE_KEYS.config, state.config);
-        updateConfigButtonLabel();
-        closeConfigModal();
+        saveConfigStorage(state.config);
+        applyTheme(state.config.theme);
+        closeConfigModal(false);
         loadDriveCatalog(true);
+      });
+
+      el.btnModeDemo.addEventListener('click', () => {
+        state.config.theme = state.draftTheme || state.config.theme;
+        applyTheme(state.config.theme);
+        closeConfigModal(false);
+        loadDemoCatalog();
+        showToast('Modo Demo ativado');
       });
 
       el.btnClearCache.addEventListener('click', () => {
@@ -2536,39 +3102,6 @@
         } catch (_) {}
         showToast('Cache de capas e catálogo limpo!');
         if (hasDriveCredentials()) loadDriveCatalog(true);
-      });
-      el.btnOpenConfig.addEventListener('click', openConfigModal);
-      el.btnBannerConnect.addEventListener('click', openConfigModal);
-      el.btnErrorConfig.addEventListener('click', openConfigModal);
-      el.btnRetryCatalog.addEventListener('click', () => loadDriveCatalog(true));
-      el.btnCloseConfig.addEventListener('click', closeConfigModal);
-
-      el.configForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const folderId = extractDriveFolderId(el.inputFolderId.value);
-        const apiKey = el.inputApiKey.value.trim();
-        const tmdbKey = el.inputTmdbKey.value.trim();
-
-        if (!folderId || !apiKey) {
-          showToast('Preencha o link/ID da pasta e a API Key do Google Drive.');
-          return;
-        }
-
-        state.config = { folderId, apiKey, tmdbKey };
-        saveStorage(STORAGE_KEYS.config, state.config);
-        updateConfigButtonLabel();
-        closeConfigModal();
-        loadDriveCatalog(true);
-      });
-
-      el.btnClearCache.addEventListener('click', () => {
-        state.tmdbCache = {};
-        try {
-          localStorage.removeItem(STORAGE_KEYS.tmdbCache);
-          localStorage.removeItem(STORAGE_KEYS.catalogCache);
-        } catch (_) {}
-        showToast('Cache de capas e catálogo limpo!');
-        if (state.config.folderId && state.config.apiKey) loadDriveCatalog(true);
       });
 
       el.btnExportBackup.addEventListener('click', exportBackup);
@@ -2585,13 +3118,7 @@
         if (state.currentShow) toggleFavorite(state.currentShow);
       });
       el.btnShowWatched.addEventListener('click', () => {
-        if (!state.currentShow) return;
-        const id = state.currentShow.id;
-        if (state.watched[id]) delete state.watched[id];
-        else state.watched[id] = true;
-        saveStorage(STORAGE_KEYS.watched, state.watched);
-        updateShowHeaderButtons();
-        renderCatalog();
+        if (state.currentShow) toggleItemWatched(state.currentShow);
       });
       el.btnChangePoster.addEventListener('click', () => {
         if (state.currentShow) openPosterPicker(state.currentShow);
@@ -2614,6 +3141,7 @@
         if (state.currentShow && state.currentShow.id === state.posterPickerTarget.id) {
           updateEpisodesHeaderPoster(state.currentShow);
         }
+        renderHeroSlide();
         renderCatalog();
         showToast('Capa restaurada!');
         closePosterPicker();
@@ -2622,17 +3150,23 @@
       // Controles do Player
       el.btnClosePlayer.addEventListener('click', closePlayer);
       el.btnNextEpisode.addEventListener('click', playNextEpisode);
+      el.btnLoadSubtitle.addEventListener('click', () => el.inputSubtitleFile.click());
+      el.inputSubtitleFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => attachSubtitleToVideo(srtToVtt(reader.result));
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
       el.btnPlayerWatched.addEventListener('click', () => {
         const item = state.currentMovie;
         if (!item) return;
         if (item.isEpisode) {
           toggleEpisodeWatched(item);
         } else {
-          if (state.watched[item.id]) delete state.watched[item.id];
-          else state.watched[item.id] = true;
-          saveStorage(STORAGE_KEYS.watched, state.watched);
-          updatePlayerWatchedButton();
-          renderCatalog();
+          toggleItemWatched(item);
         }
       });
       el.btnPlayerPoster.addEventListener('click', () => {
@@ -2698,7 +3232,7 @@
         if (e.key !== 'Escape') return;
         if (!el.posterPickerModal.classList.contains('hidden')) closePosterPicker();
         else if (!el.detailsModal.classList.contains('hidden')) closeDetailsModal();
-        else if (!el.configModal.classList.contains('hidden')) closeConfigModal();
+        else if (!el.configModal.classList.contains('hidden')) closeConfigModal(true);
         else if (!el.playerModal.classList.contains('hidden')) {
           if (state.isPseudoFs || state.isRotatedFs) exitAllFullscreen();
           else closePlayer();
