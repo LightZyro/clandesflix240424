@@ -584,16 +584,55 @@
       </div>
 
       <form id="config-form" class="p-4 overflow-y-auto space-y-4">
-        <div>
-          <label for="input-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta Principal do Google Drive</label>
-          <input
-            id="input-folder-id"
-            type="text"
-            placeholder="https://drive.google.com/drive/folders/..."
-            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
-          />
-          <p class="mt-1 text-[11px] text-gray-500">Deixe a pasta como "Qualquer pessoa com o link (Leitor)". Subpastas "Filmes", "Doramas" e "Séries" são detectadas automaticamente.</p>
+        <div class="space-y-3">
+          <div>
+            <label for="input-filmes-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta de Filmes</label>
+            <input
+              id="input-filmes-folder-id"
+              type="text"
+              placeholder="https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
+            />
+          </div>
+
+          <div>
+            <label for="input-doramas-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta de Doramas</label>
+            <input
+              id="input-doramas-folder-id"
+              type="text"
+              placeholder="https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
+            />
+          </div>
+
+          <div>
+            <label for="input-series-folder-id" class="block text-xs font-semibold text-gray-300 mb-1.5">Link ou ID da Pasta de Séries</label>
+            <input
+              id="input-series-folder-id"
+              type="text"
+              placeholder="https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
+            />
+          </div>
+
+          <p class="text-[11px] text-gray-500">Deixe as pastas como "Qualquer pessoa com o link (Leitor)". Você pode preencher uma, duas ou todas as categorias.</p>
         </div>
+
+        <details class="rounded-xl bg-cinema-card/60 border border-white/10 px-3.5 py-2.5">
+          <summary class="text-xs font-semibold text-gray-300 cursor-pointer select-none">
+            Pasta Principal do Google Drive <span class="text-gray-500 font-normal">(opcional — detecção automática)</span>
+          </summary>
+          <div class="mt-2.5">
+            <label for="input-folder-id" class="sr-only">Link ou ID da Pasta Principal do Google Drive</label>
+            <input
+              id="input-folder-id"
+              type="text"
+              placeholder="https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-accent"
+            />
+            <p class="mt-1 text-[11px] text-gray-500">Se algum campo acima ficar em branco, o app detecta automaticamente subpastas chamadas "Filmes", "Doramas" e "Séries" dentro desta pasta.</p>
+          </div>
+        </details>
 
         <div>
           <label for="input-api-key" class="block text-xs font-semibold text-gray-300 mb-1.5">Chave da API do Google Drive (API Key)</label>
@@ -672,7 +711,7 @@
     // ESTADO GLOBAL
     // =========================================================================
     const state = {
-      config: { folderId: '', apiKey: '', tmdbKey: '' },
+      config: { filmesFolderId: '', doramasFolderId: '', seriesFolderId: '', folderId: '', apiKey: '', tmdbKey: '' },
       isDemo: true,
       catalog: { filmes: [], doramas: [], series: [] },
       activeCategory: 'filmes',
@@ -777,6 +816,9 @@
       configModal: document.getElementById('config-modal'),
       btnCloseConfig: document.getElementById('btn-close-config'),
       configForm: document.getElementById('config-form'),
+      inputFilmesFolderId: document.getElementById('input-filmes-folder-id'),
+      inputDoramasFolderId: document.getElementById('input-doramas-folder-id'),
+      inputSeriesFolderId: document.getElementById('input-series-folder-id'),
       inputFolderId: document.getElementById('input-folder-id'),
       inputApiKey: document.getElementById('input-api-key'),
       inputTmdbKey: document.getElementById('input-tmdb-key'),
@@ -911,7 +953,15 @@
     }
 
     function loadPersistedState() {
-      state.config = safeJsonParse(STORAGE_KEYS.config, { folderId: '', apiKey: '', tmdbKey: '' });
+      const savedConfig = safeJsonParse(STORAGE_KEYS.config, {});
+      state.config = {
+        filmesFolderId: savedConfig.filmesFolderId || '',
+        doramasFolderId: savedConfig.doramasFolderId || '',
+        seriesFolderId: savedConfig.seriesFolderId || '',
+        folderId: savedConfig.folderId || '',
+        apiKey: savedConfig.apiKey || '',
+        tmdbKey: savedConfig.tmdbKey || ''
+      };
       state.watched = safeJsonParse(STORAGE_KEYS.watched, {});
       state.favorites = safeJsonParse(STORAGE_KEYS.favorites, {});
       state.customPosters = safeJsonParse(STORAGE_KEYS.customPosters, {});
@@ -919,8 +969,25 @@
       updateConfigButtonLabel();
     }
 
+    function hasDriveCredentials(cfg = state.config) {
+      return Boolean(
+        cfg &&
+        cfg.apiKey &&
+        (cfg.filmesFolderId || cfg.doramasFolderId || cfg.seriesFolderId || cfg.folderId)
+      );
+    }
+
+    function getConfigCacheSignature(cfg = state.config) {
+      return [
+        cfg.folderId || '',
+        cfg.filmesFolderId || '',
+        cfg.doramasFolderId || '',
+        cfg.seriesFolderId || ''
+      ].join('|');
+    }
+
     function updateConfigButtonLabel() {
-      const connected = Boolean(state.config.folderId && state.config.apiKey);
+      const connected = hasDriveCredentials();
       el.configBtnLabel.textContent = connected ? 'Configurações' : 'Conectar Drive';
     }
 
@@ -1091,16 +1158,22 @@
       el.demoBanner.classList.add('hidden');
       el.catalogError.classList.add('hidden');
 
+      const cacheSignature = getConfigCacheSignature();
+
       // Carregamento instantâneo via cache local se disponível
       const cachedCatalog = safeJsonParse(STORAGE_KEYS.catalogCache, null);
       const hasValidCache =
         !forceRefresh &&
         cachedCatalog &&
-        cachedCatalog.folderId === state.config.folderId &&
+        cachedCatalog.cacheSignature === cacheSignature &&
         cachedCatalog.catalog;
 
       if (hasValidCache) {
         state.catalog = cachedCatalog.catalog;
+        if (!(state.catalog[state.activeCategory] || []).length) {
+          const firstNonEmpty = ['filmes', 'doramas', 'series'].find((cat) => (state.catalog[cat] || []).length > 0);
+          if (firstNonEmpty) state.activeCategory = firstNonEmpty;
+        }
         updateCategoryCounts();
         renderCatalog();
         el.catalogLoading.classList.add('hidden');
@@ -1114,58 +1187,77 @@
       el.iconRefresh.classList.add('animate-spin');
 
       try {
-        const rootFiles = await fetchDriveFolderFiles(state.config.folderId);
-
-        let filmesFolder = null;
-        let doramasFolder = null;
-        let seriesFolder = null;
-
-        rootFiles.forEach((f) => {
-          if (f.mimeType !== DRIVE_FOLDER_MIME) return;
-          const n = normalizeText(f.name);
-          if (n === 'filmes' || n === 'filme' || n === 'movies') filmesFolder = f;
-          else if (n === 'doramas' || n === 'dorama' || n === 'kdramas') doramasFolder = f;
-          else if (n === 'series' || n === 'serie' || n === 'tv') seriesFolder = f;
-        });
-
         const nextCatalog = { filmes: [], doramas: [], series: [] };
+        const tasks = [];
 
-        if (filmesFolder || doramasFolder || seriesFolder) {
-          const tasks = [];
-          if (filmesFolder) {
-            tasks.push(
-              fetchDriveFolderFiles(filmesFolder.id).then((files) => {
-                nextCatalog.filmes = mapDriveVideosWithPosters(files, 'filmes');
-              })
-            );
-          }
-          if (doramasFolder) {
-            tasks.push(
-              fetchDriveFolderFiles(doramasFolder.id).then((files) => {
-                nextCatalog.doramas = mapDriveFoldersAsShows(files, 'doramas');
-              })
-            );
-          }
-          if (seriesFolder) {
-            tasks.push(
-              fetchDriveFolderFiles(seriesFolder.id).then((files) => {
-                nextCatalog.series = mapDriveFoldersAsShows(files, 'series');
-              })
-            );
-          }
+        let filmesTargetId = state.config.filmesFolderId || '';
+        let doramasTargetId = state.config.doramasFolderId || '';
+        let seriesTargetId = state.config.seriesFolderId || '';
+        let rootFiles = null;
+
+        // Se a Pasta Principal foi informada, usa para detectar automaticamente qualquer categoria que ficou em branco
+        if (state.config.folderId && (!filmesTargetId || !doramasTargetId || !seriesTargetId)) {
+          rootFiles = await fetchDriveFolderFiles(state.config.folderId);
+          rootFiles.forEach((f) => {
+            if (f.mimeType !== DRIVE_FOLDER_MIME) return;
+            const n = normalizeText(f.name);
+            if (!filmesTargetId && (n === 'filmes' || n === 'filme' || n === 'movies')) filmesTargetId = f.id;
+            else if (!doramasTargetId && (n === 'doramas' || n === 'dorama' || n === 'kdramas')) doramasTargetId = f.id;
+            else if (!seriesTargetId && (n === 'series' || n === 'serie' || n === 'tv')) seriesTargetId = f.id;
+          });
+        }
+
+        if (filmesTargetId) {
+          tasks.push(
+            fetchDriveFolderFiles(filmesTargetId).then((files) => {
+              nextCatalog.filmes = mapDriveVideosWithPosters(files, 'filmes');
+            })
+          );
+        }
+
+        if (doramasTargetId) {
+          tasks.push(
+            fetchDriveFolderFiles(doramasTargetId).then((files) => {
+              nextCatalog.doramas = [
+                ...mapDriveFoldersAsShows(files, 'doramas'),
+                ...mapDriveVideosWithPosters(files, 'doramas')
+              ];
+            })
+          );
+        }
+
+        if (seriesTargetId) {
+          tasks.push(
+            fetchDriveFolderFiles(seriesTargetId).then((files) => {
+              nextCatalog.series = [
+                ...mapDriveFoldersAsShows(files, 'series'),
+                ...mapDriveVideosWithPosters(files, 'series')
+              ];
+            })
+          );
+        }
+
+        if (tasks.length > 0) {
           await Promise.all(tasks);
-        } else {
-          // Pasta única sem subpastas de categoria: vídeos vão para Filmes e pastas para Séries
+        } else if (rootFiles) {
+          // Pasta principal sem subpastas de categoria: vídeos vão para Filmes e pastas para Séries
           nextCatalog.filmes = mapDriveVideosWithPosters(rootFiles, 'filmes');
           nextCatalog.series = mapDriveFoldersAsShows(rootFiles, 'series');
         }
 
         state.catalog = nextCatalog;
         saveStorage(STORAGE_KEYS.catalogCache, {
+          cacheSignature,
           folderId: state.config.folderId,
           updatedAt: Date.now(),
           catalog: nextCatalog
         });
+
+        // Se a aba atual estiver vazia, seleciona automaticamente a primeira categoria com conteúdo
+        if (!(state.catalog[state.activeCategory] || []).length) {
+          const firstNonEmpty = ['filmes', 'doramas', 'series'].find((cat) => (state.catalog[cat] || []).length > 0);
+          if (firstNonEmpty) state.activeCategory = firstNonEmpty;
+        }
 
         el.catalogLoading.classList.add('hidden');
         updateCategoryCounts();
@@ -2258,6 +2350,9 @@
     // =========================================================================
 
     function openConfigModal() {
+      el.inputFilmesFolderId.value = state.config.filmesFolderId || '';
+      el.inputDoramasFolderId.value = state.config.doramasFolderId || '';
+      el.inputSeriesFolderId.value = state.config.seriesFolderId || '';
       el.inputFolderId.value = state.config.folderId || '';
       el.inputApiKey.value = state.config.apiKey || '';
       el.inputTmdbKey.value = state.config.tmdbKey || '';
@@ -2297,6 +2392,9 @@
           const data = JSON.parse(String(reader.result || '{}'));
           if (data.config) {
             state.config = {
+              filmesFolderId: extractDriveFolderId(data.config.filmesFolderId || data.config.moviesFolderId || data.config.filmesId || ''),
+              doramasFolderId: extractDriveFolderId(data.config.doramasFolderId || data.config.doramasId || ''),
+              seriesFolderId: extractDriveFolderId(data.config.seriesFolderId || data.config.seriesId || ''),
               folderId: extractDriveFolderId(data.config.folderId || ''),
               apiKey: (data.config.apiKey || '').trim(),
               tmdbKey: (data.config.tmdbKey || '').trim()
@@ -2320,7 +2418,7 @@
           closeConfigModal();
           showToast('Backup importado com sucesso!');
 
-          if (state.config.folderId && state.config.apiKey) {
+          if (hasDriveCredentials()) {
             loadDriveCatalog(true);
           } else {
             renderCatalog();
@@ -2398,8 +2496,46 @@
 
       // Atualizar / Config
       el.btnRefresh.addEventListener('click', () => {
-        if (state.config.folderId && state.config.apiKey) loadDriveCatalog(true);
+        if (hasDriveCredentials()) loadDriveCatalog(true);
         else openConfigModal();
+      });
+      el.btnOpenConfig.addEventListener('click', openConfigModal);
+      el.btnBannerConnect.addEventListener('click', openConfigModal);
+      el.btnErrorConfig.addEventListener('click', openConfigModal);
+      el.btnRetryCatalog.addEventListener('click', () => loadDriveCatalog(true));
+      el.btnCloseConfig.addEventListener('click', closeConfigModal);
+
+      el.configForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const filmesFolderId = extractDriveFolderId(el.inputFilmesFolderId.value);
+        const doramasFolderId = extractDriveFolderId(el.inputDoramasFolderId.value);
+        const seriesFolderId = extractDriveFolderId(el.inputSeriesFolderId.value);
+        const folderId = extractDriveFolderId(el.inputFolderId.value);
+        const apiKey = el.inputApiKey.value.trim();
+        const tmdbKey = el.inputTmdbKey.value.trim();
+
+        const nextConfig = { filmesFolderId, doramasFolderId, seriesFolderId, folderId, apiKey, tmdbKey };
+
+        if (!hasDriveCredentials(nextConfig)) {
+          showToast('Preencha a API Key e pelo menos uma pasta (Filmes, Doramas, Séries ou Principal).');
+          return;
+        }
+
+        state.config = nextConfig;
+        saveStorage(STORAGE_KEYS.config, state.config);
+        updateConfigButtonLabel();
+        closeConfigModal();
+        loadDriveCatalog(true);
+      });
+
+      el.btnClearCache.addEventListener('click', () => {
+        state.tmdbCache = {};
+        try {
+          localStorage.removeItem(STORAGE_KEYS.tmdbCache);
+          localStorage.removeItem(STORAGE_KEYS.catalogCache);
+        } catch (_) {}
+        showToast('Cache de capas e catálogo limpo!');
+        if (hasDriveCredentials()) loadDriveCatalog(true);
       });
       el.btnOpenConfig.addEventListener('click', openConfigModal);
       el.btnBannerConnect.addEventListener('click', openConfigModal);
@@ -2609,7 +2745,7 @@
       loadPersistedState();
       bindEvents();
 
-      const hasDriveConfig = Boolean(state.config.folderId && state.config.apiKey);
+      const hasDriveConfig = hasDriveCredentials();
       state.isDemo = !hasDriveConfig;
 
       // Restaura sessão ativa imediatamente caso o APK recarregue ao girar a tela
