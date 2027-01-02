@@ -72,12 +72,21 @@
       box-sizing: border-box;
     }
 
-    html, body {
+    /* Correção definitiva de rolagem com a rodinha do mouse no PC (Chrome/Brave) */
+    html {
+      background-color: #0b0b0f;
+      height: auto;
+      overflow-y: auto;
+    }
+
+    body {
       background-color: #0b0b0f;
       color: #f3f4f6;
       font-family: 'Inter', system-ui, sans-serif;
-      overflow-x: hidden;
-      overscroll-behavior-y: none;
+      min-height: 100vh;
+      height: auto;
+      overflow-x: clip;
+      overflow-y: visible;
     }
 
     ::selection {
@@ -96,7 +105,12 @@
     .hover-border-accent:hover { border-color: var(--accent-border); }
     .theme-checkbox { accent-color: var(--accent); }
 
-    /* Oculta completamente a barra de rolagem horizontal nos filtros */
+    /* Garante que o carrossel nunca bloqueie a rolagem vertical */
+    #hero-carousel {
+      touch-action: pan-y;
+    }
+
+    /* Oculta completamente a barra de rolagem horizontal nos filtros sem travar rolagem vertical */
     .no-scrollbar {
       -ms-overflow-style: none;
       scrollbar-width: none;
@@ -313,7 +327,7 @@
       </button>
     </div>
 
-    <!-- Carrossel de Destaques 100% Aleatório (leve e sem backdrop-blur) -->
+    <!-- Carrossel de Destaques 100% Aleatório (leve, sem backdrop-blur, touch-action: pan-y) -->
     <section id="hero-carousel" class="hidden mb-4 relative rounded-2xl bg-cinema-surface border border-white/10 overflow-hidden select-none">
       <img id="hero-bg-img" src="" alt="" decoding="async" class="hidden absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none" />
       <div class="absolute inset-0 bg-gradient-to-r from-[#0b0b0f]/95 via-[#0b0b0f]/80 to-[#0b0b0f]/55 pointer-events-none"></div>
@@ -357,14 +371,14 @@
         </div>
       </div>
 
-      <!-- Indicadores e Setas (setas discretas no desktop) -->
+      <!-- Indicadores e Setas (setas clicáveis no desktop) -->
       <div class="relative z-10 px-3.5 sm:px-5 pb-2.5 flex items-center justify-between">
         <div id="hero-dots" class="flex items-center gap-1.5 flex-wrap"></div>
         <div class="hidden sm:flex items-center gap-1.5 shrink-0">
-          <button id="btn-hero-prev" type="button" title="Anterior" class="w-7 h-7 rounded-full bg-black/55 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center active:scale-95">
+          <button id="btn-hero-prev" type="button" title="Anterior" class="w-7 h-7 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center active:scale-95 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
           </button>
-          <button id="btn-hero-next" type="button" title="Próximo" class="w-7 h-7 rounded-full bg-black/55 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center active:scale-95">
+          <button id="btn-hero-next" type="button" title="Próximo" class="w-7 h-7 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-gray-200 hover:text-white flex items-center justify-center active:scale-95 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
           </button>
         </div>
